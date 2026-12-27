@@ -446,7 +446,10 @@ export default function Viewer({ molecule, compact = false }) {
       timer = setInterval(
         () =>
           setVibIndex((i) => {
-            if (i >= last) setSequence(false);
+            if (i >= last) {
+              setSequence(false);
+              setSound(false);
+            }
             return Math.min(last, i + 1);
           }),
         Math.max(60, Math.min(220, 12000 / vibData.modes.length)),
@@ -461,7 +464,10 @@ export default function Viewer({ molecule, compact = false }) {
     [],
   );
   const playSequence = () => {
-    if (sequence) return setSequence(false);
+    if (sequence) {
+      setSound(false);
+      return setSequence(false);
+    }
     if (vibIndex >= vibData.modes.length - 1) setVibIndex(0);
     setSound(true);
     setVibPlay(true);
