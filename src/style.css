@@ -2012,6 +2012,7 @@ html.dark .chart-wrap text {
 
 body:not(.dark) {
   --bg-accent-primary: 36 105 167;
+  --text-accent-primary: 36 105 167;
 }
 
 .potential-chart {
