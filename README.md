@@ -1,2 +1,89 @@
-# quinone-atlas
-Standalone quinone explorer with 3D structures, redox reaction maps and source-qualified kinetics.
+# Quinone atlas
+
+A standalone explorer for quinones and their reduced precursors: 35 small molecules with zoomable 3D structures, 2D formulas, reaction maps, and source-qualified kinetics and reduction potentials. It is a companion to Biomolecule atlas and shares its viewer, but is an independent repository.
+
+## Run
+
+Requires Node.js 20 or newer. Precomputed structures are included; Python is not needed to use or build the app.
+
+```sh
+npm ci
+npm run dev        # development server, port 5175
+npm run build
+npm start          # production preview, port 4175
+```
+
+`dist/` can be served by any static host. No API keys, backend or remote structure requests are needed at runtime. Interactive 3D needs WebGL; 2D structures and SDF downloads work without it.
+
+## Contents
+
+- **Molecule library:** benzoquinones, naphthoquinones, anthraquinones, biological quinones (coenzyme Q10, vitamin K forms), catechol/hydroquinone precursors, estrogen quinones, and dopamine, DOPAC and genistein-catechol quinones.
+- **Reaction maps:** the hydroquinone / semiquinone / quinone triad, nine precursor→quinone pairs, and a reaction ledger covering redox cycling, thiol addition, hydration, cyclization, isomerization, adduction and NQO1 reduction.
+- **Kinetics & redox workbench:** a scaffold-conserving fate sandbox anchored to a reported disappearance rate, a one-electron reduction-potential view, and a table of all curated values with CSV export.
+- **Evidence & methods:** what each evidence label means, model boundaries and the source library.
+
+## Evidence rules
+
+Curated values live in `src/data/evidence.js`. Each has a unit, conditions, a source and a status:
+
+| Status | Meaning |
+| --- | --- |
+| Measured | Reported by a primary study for that compound |
+| Derived | Calculated here from a reported value, e.g. k = ln(2) / t½ |
+| Review value | Quoted from a review rather than the original measurement |
+| Approximate / Estimated | Order-of-magnitude or pH-scaling summaries |
+| Assumed | Every adjustable competing rate in the sandbox |
+
+Values are never transferred between compounds: estrone-quinone half-lives are not applied to estradiol quinones, and benzoquinone potentials are not applied to other quinones. A missing value is shown as a data gap.
+
+Quinone disappearance, glutathione trapping or NQO1 activity is not treated as detoxification or safety. The atlas does not model semiquinone radicals, oxygen, ROS output, cofactor depletion, transport, doses or disease risk.
+
+## Structures
+
+PubChem isomeric SMILES identify each compound. RDKit ETKDGv3 generates conformers with a fixed seed and the lowest-energy MMFF94s conformer is exported. These are computed geometries, not experimental structures. Quinones without their own record (estrogen, dopamine, DOPAC and genistein-catechol quinones) are explicit graph oxidations of the identified precursor; their links point to the precursor.
+
+To regenerate (optional, needs Python 3.11+ and network access to PubChem):
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python scripts/build_structures.py --extended
+npm run validate:structures
+```
+
+## Normal modes
+
+Each molecule page has a **Normal modes** panel: all 3N−6 vibrations with wavenumber (cm⁻¹), frequency (THz) and period (fs), a clickable stick spectrum, and an animation of the selected mode.
+
+The modes come from `scripts/build_modes.py`: a finite-difference Hessian of the MMFF94s force field at the shipped conformer, mass-weighted, with translations and rotations projected out. They are classical harmonic estimates for an isolated molecule. They are not measured IR or Raman bands, not quantum-chemical frequencies, and carry no intensities; expect errors of tens to hundreds of cm⁻¹. The animation is slowed about 10¹³-fold with exaggerated amplitude.
+
+Very soft torsions whose curvature falls below the finite-difference resolution (under 20 cm⁻¹ and not positive) are omitted and counted as unresolved in the mode file; this affects only long flexible chains.
+
+Regenerate with `.venv/bin/python scripts/build_modes.py` after rebuilding structures.
+
+## Validation
+
+```sh
+npm test
+npm run validate:structures
+npm run build
+```
+
+Tests cover half-life recovery, analytic branching, mass conservation, input rejection, evidence-label rules, precursor/quinone formula pairing, asset presence and server-side rendering of every section and molecule. They are not a browser end-to-end suite.
+
+## Principal sources
+
+- Song & Buettner (2010), semiquinone thermodynamics and kinetics. https://pmc.ncbi.nlm.nih.gov/articles/PMC2936108/
+- Butler & Hoey (1992), glutathione and benzoquinones. https://doi.org/10.1016/0891-5849(92)90082-R
+- Iverson et al. (1996), estrone quinone half-lives. https://doi.org/10.1021/tx950178c
+- Zhang et al. (2009), genistein and estrone quinones. https://doi.org/10.1021/ja806478b
+- Segura-Aguilar et al. (2014), dopamine quinone chemistry. https://doi.org/10.1111/jnc.12686
+- Bolton & Thatcher (2008), estrogen quinone mechanisms. https://doi.org/10.1021/tx700191p
+- Gaikwad et al. (2007) and Chandrasena et al. (2008), NQO1 and its limits.
+- Timblin et al. (2021), hydroxyestrogen mitohormesis case study. https://doi.org/10.1038/s42255-021-00392-w
+
+Research and education only; not medical advice.
+
+## GitHub hosting
+
+`Checks` runs tests, structure validation and the build on pushes and pull requests. To publish on GitHub Pages, set **Settings → Pages → Source → GitHub Actions** and run the **Deploy GitHub Pages** workflow manually.

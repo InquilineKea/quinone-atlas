@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+import React from "react";
+import { renderToString } from "react-dom/server";
+
+test("all app sections and all 35 molecule detail views render without exceptions", async () => {
+  const server = await createServer({
+    server: { middlewareMode: true },
+    appType: "custom",
+  });
+  try {
+    const { default: App } = await server.ssrLoadModule("/src/App.jsx");
+    const { default: molecules } = await server.ssrLoadModule(
+      "/src/data/molecules.json",
+    );
+    for (const tab of ["molecules", "chemistry", "kinetics", "evidence"]) {
+      global.window = { location: { search: `?tab=${tab}&molecule=bq14` } };
+      const html = renderToString(React.createElement(App));
+      assert.ok(html.includes("Quinone atlas"));
+      assert.ok(!html.includes("undefined"));
+      if (tab === "kinetics")
+        assert.ok(html.includes("Kinetics &amp; redox workbench"));
+    }
+    for (const m of molecules) {
+      global.window = {
+        location: { search: `?tab=molecules&molecule=${m.id}` },
+      };
+      const html = renderToString(React.createElement(App));
+      assert.ok(html.includes(`structures/${m.id}.sdf`));
+      assert.ok(html.includes("COMPUTED CONFORMER"));
+    }
+  } finally {
+    delete global.window;
+    await server.close();
+  }
+});
