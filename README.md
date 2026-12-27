@@ -26,13 +26,13 @@ npm start          # production preview, port 4175
 
 Curated values live in `src/data/evidence.js`. Each has a unit, conditions, a source and a status:
 
-| Status | Meaning |
-| --- | --- |
-| Measured | Reported by a primary study for that compound |
-| Derived | Calculated here from a reported value, e.g. k = ln(2) / t½ |
-| Review value | Quoted from a review rather than the original measurement |
-| Approximate / Estimated | Order-of-magnitude or pH-scaling summaries |
-| Assumed | Every adjustable competing rate in the sandbox |
+| Status                  | Meaning                                                    |
+| ----------------------- | ---------------------------------------------------------- |
+| Measured                | Reported by a primary study for that compound              |
+| Derived                 | Calculated here from a reported value, e.g. k = ln(2) / t½ |
+| Review value            | Quoted from a review rather than the original measurement  |
+| Approximate / Estimated | Order-of-magnitude or pH-scaling summaries                 |
+| Assumed                 | Every adjustable competing rate in the sandbox             |
 
 Values are never transferred between compounds: estrone-quinone half-lives are not applied to estradiol quinones, and benzoquinone potentials are not applied to other quinones. A missing value is shown as a data gap.
 
@@ -58,6 +58,8 @@ Each molecule page has a **Normal modes** panel: all 3N−6 vibrations with wave
 The modes come from `scripts/build_modes.py`: a finite-difference Hessian of the MMFF94s force field at the shipped conformer, mass-weighted, with translations and rotations projected out. They are classical harmonic estimates for an isolated molecule. They are not measured IR or Raman bands, not quantum-chemical frequencies, and carry no intensities; expect errors of tens to hundreds of cm⁻¹. The animation is slowed about 10¹³-fold with exaggerated amplitude.
 
 Very soft torsions whose curvature falls below the finite-difference resolution (under 20 cm⁻¹ and not positive) are omitted and counted as unresolved in the mode file; this affects only long flexible chains.
+
+**Sound.** The panel can play the selected mode as a tone, step through all modes in sequence, or play every mode together as one chord. Each wavenumber is multiplied by the same factor (1 cm⁻¹ → 0.5 Hz, about 36 octaves down), so the pitch intervals are the molecule's computed frequency ratios. Loudness is uniform and does not represent IR or Raman intensity; modes below about 60 cm⁻¹ fall under the audible range.
 
 Regenerate with `.venv/bin/python scripts/build_modes.py` after rebuilding structures.
 
