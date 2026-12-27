@@ -699,7 +699,17 @@ export default function Viewer({ molecule, compact = false }) {
                     key={i}
                     className={i === vibIndex ? "active" : ""}
                     style={{ left: (x.cm / 4000) * 100 + "%" }}
-                    onClick={() => setVibIndex(i)}
+                    onClick={(e) => {
+                      // Markers overlap when modes are close: a pointer click picks the nearest mode.
+                      if (!e.detail) return setVibIndex(i);
+                      const box = e.currentTarget.parentElement.getBoundingClientRect(),
+                        cm = ((e.clientX - box.left) / box.width) * 4000;
+                      let best = i;
+                      vibData.modes.forEach((y, j) => {
+                        if (Math.abs(y.cm - cm) < Math.abs(vibData.modes[best].cm - cm)) best = j;
+                      });
+                      setVibIndex(best);
+                    }}
                     aria-label={`Mode ${i + 1}, ${x.cm.toFixed(0)} per centimetre`}
                     aria-pressed={i === vibIndex}
                   />

@@ -235,7 +235,13 @@ export default function App() {
       setCompareId(selected === "bq14" ? "duro" : "bq14");
   }, [selected, compareId]);
   const onSelect = (id) => {
-    if (molecules.some((m) => m.id === id)) {
+    const target = molecules.find((m) => m.id === id);
+    if (target) {
+      if (family !== "All molecules" && target.family !== family)
+        setFamily("All molecules");
+      if (!filterMolecules([target], search, "All molecules").length)
+        setSearch("");
+      if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
       setSelected(id);
       setTab("molecules");
     }
