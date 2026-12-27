@@ -35,3 +35,19 @@ test("all app sections and all 35 molecule detail views render without exception
     await server.close();
   }
 });
+
+test("sound mapping transposes every mode by one common factor", async () => {
+  const server = await createServer({
+    server: { middlewareMode: true },
+    appType: "custom",
+  });
+  try {
+    const { audibleHz, octavesDown } =
+      await server.ssrLoadModule("/src/Viewer.jsx");
+    assert.equal(audibleHz(3000) / audibleHz(1500), 2);
+    assert.equal(audibleHz(880), 440);
+    assert.ok(Math.abs(octavesDown - 35.8) < 0.1);
+  } finally {
+    await server.close();
+  }
+});

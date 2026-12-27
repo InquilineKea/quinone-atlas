@@ -9,8 +9,8 @@
   --primary-action: var(--accent);
   --primary-action-fg: var(--accent-fg);
   --radius: 6px;
-  --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  --font:
+    Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --light-blue: #edf4fb;
   --light-amber: #fff8ea;
   --amber: #8b6122;
@@ -2194,4 +2194,15 @@ body:not(.dark) {
   .vib-readout {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+.vib-sound {
+  margin-top: 8px;
+}
+.vib-controls button.active {
+  background: var(--light-blue);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.vib-sound span {
+  font-variant-numeric: tabular-nums;
 }

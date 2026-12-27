@@ -12,6 +12,10 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  Volume2,
+  VolumeX,
+  ListMusic,
+  Music,
 } from "lucide-react";
 export const elementColors = {
   C: "#a6bed5",
@@ -178,7 +182,15 @@ export function displace(group, d, scale) {
       o.quaternion.setFromUnitVectors(UP, p2.clone().sub(p1).normalize());
   }
 }
-const THZ_PER_CM = 0.0299792458;
+const THZ_PER_CM_VALUE = 0.0299792458;
+const THZ_PER_CM = THZ_PER_CM_VALUE;
+// Sound: every wavenumber is multiplied by the same factor, so the intervals
+// between modes are the molecule's own. 1 cm^-1 -> 0.5 Hz is about 36 octaves down.
+export const AUDIO_HZ_PER_CM = 0.5;
+export const audibleHz = (cm) => cm * AUDIO_HZ_PER_CM;
+export const octavesDown = Math.log2(
+  (THZ_PER_CM_VALUE * 1e12) / AUDIO_HZ_PER_CM,
+);
 export const modeFacts = (cm) => ({
   thz: cm * THZ_PER_CM,
   fs: 1e3 / (cm * THZ_PER_CM),
@@ -214,6 +226,10 @@ export default function Viewer({ molecule, compact = false }) {
     [vibIndex, setVibIndex] = useState(0),
     [vibPlay, setVibPlay] = useState(true),
     [vibAmp, setVibAmp] = useState(0.35),
+    [sound, setSound] = useState(false),
+    [sequence, setSequence] = useState(false),
+    [audioError, setAudioError] = useState(""),
+    audio = useRef(null),
     vib = useRef(null);
   useEffect(() => {
     if (mode !== "3d") return;
@@ -388,7 +404,109 @@ export default function Viewer({ molecule, compact = false }) {
           }
         : null;
   }, [vibOpen, current, vibAmp, vibPlay, mode]);
+  const audioContext = () => {
+    if (!audio.current) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) throw new Error("no audio");
+      const ctx = new Ctx(),
+        master = ctx.createGain();
+      master.gain.value = 0.6;
+      // Limiter: many summed modes can briefly exceed full scale.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      master.connect(limiter).connect(ctx.destination);
+      audio.current = { ctx, master, osc: null, gain: null };
+    }
+    audio.current.ctx.resume();
+    return audio.current;
+  };
+  // Sustained tone for the selected mode.
+  useEffect(() => {
+    const on = sound && vibOpen && current;
+    if (!on && !audio.current?.osc) return;
+    try {
+      const a = audioContext(),
+        t = a.ctx.currentTime;
+      if (!a.osc) {
+        a.osc = a.ctx.createOscillator();
+        a.gain = a.ctx.createGain();
+        a.gain.gain.value = 0;
+        a.osc.type = "triangle";
+        a.osc.connect(a.gain).connect(a.master);
+        a.osc.start();
+      }
+      if (on) a.osc.frequency.setTargetAtTime(audibleHz(current.cm), t, 0.01);
+      a.gain.gain.setTargetAtTime(on ? 0.3 : 0, t, 0.03);
+    } catch {
+      setAudioError("Audio is unavailable in this browser.");
+      setSound(false);
+    }
+  }, [sound, vibOpen, current]);
+  // Step through the modes from the selected one upward, one note each.
+  useEffect(() => {
+    if (!sequence || !vibData) return;
+    const last = vibData.modes.length - 1,
+      timer = setInterval(
+        () =>
+          setVibIndex((i) => {
+            if (i >= last) {
+              setSequence(false);
+              setSound(false);
+            }
+            return Math.min(last, i + 1);
+          }),
+        Math.max(60, Math.min(220, 12000 / vibData.modes.length)),
+      );
+    return () => clearInterval(timer);
+  }, [sequence, vibData]);
+  useEffect(
+    () => () => {
+      audio.current?.ctx.close();
+      audio.current = null;
+    },
+    [],
+  );
+  const playSequence = () => {
+    if (sequence) {
+      setSound(false);
+      return setSequence(false);
+    }
+    if (vibIndex >= vibData.modes.length - 1) setVibIndex(0);
+    setSound(true);
+    setVibPlay(true);
+    setSequence(true);
+  };
+  // All modes at once: the molecule's whole computed spectrum as one decaying chord.
+  const playChord = () => {
+    try {
+      const a = audioContext(),
+        t = a.ctx.currentTime,
+        heard = vibData.modes.filter(
+          (x) => audibleHz(x.cm) >= 30 && audibleHz(x.cm) <= 8000,
+        ),
+        bus = a.ctx.createGain();
+      bus.gain.setValueAtTime(0, t);
+      bus.gain.linearRampToValueAtTime(0.5 / Math.sqrt(heard.length), t + 0.02);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+      bus.connect(a.master);
+      for (const x of heard) {
+        const o = a.ctx.createOscillator();
+        o.frequency.value = audibleHz(x.cm);
+        o.connect(bus);
+        o.start(t);
+        o.stop(t + 3.6);
+      }
+    } catch {
+      setAudioError("Audio is unavailable in this browser.");
+    }
+  };
   const openVibrations = () => {
+    if (vibOpen) {
+      setSound(false);
+      setSequence(false);
+    }
     if (!vibOpen) setHydrogens(true);
     setVibOpen(!vibOpen);
   };
@@ -652,15 +770,47 @@ export default function Viewer({ molecule, compact = false }) {
                   />
                 </label>
               </div>
+              <div className="vib-controls vib-sound">
+                <button
+                  className={sound ? "active" : ""}
+                  onClick={() => {
+                    setSequence(false);
+                    setSound(!sound);
+                  }}
+                  aria-pressed={sound}
+                >
+                  {sound ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                  {sound ? "Tone on" : "Hear this mode"}
+                </button>
+                <button
+                  className={sequence ? "active" : ""}
+                  onClick={playSequence}
+                  aria-pressed={sequence}
+                >
+                  <ListMusic size={15} />
+                  {sequence ? "Stop sequence" : "Play modes in sequence"}
+                </button>
+                <button onClick={playChord}>
+                  <Music size={15} /> Whole-molecule chord
+                </button>
+                <span>
+                  {audibleHz(current.cm) < 30
+                    ? `${audibleHz(current.cm).toFixed(1)} Hz · below hearing`
+                    : `${audibleHz(current.cm).toFixed(0)} Hz tone`}
+                </span>
+              </div>
+              {audioError && <p role="alert">{audioError}</p>}
               <p>
-                {vibData.method} on the displayed conformer, isolated molecule.
+                {vibData.method} on the displayed conformer, isolated molecule.{" "}
                 {vibData.unresolved
                   ? ` ${vibData.unresolved} very soft torsion(s) fall below the numerical resolution and are omitted.`
                   : ""}
-                Motion is slowed about 10¹³-fold and exaggerated; faster modes
-                are drawn faster. Wavenumbers can differ from experiment by tens
-                to hundreds of cm⁻¹, and no IR or Raman intensities are
-                computed.
+                Sound is each mode transposed down {octavesDown.toFixed(0)}{" "}
+                octaves by one common factor, so pitch intervals between modes
+                are preserved; loudness is uniform, not an intensity. Motion is
+                slowed about 10¹³-fold and exaggerated; faster modes are drawn
+                faster. Wavenumbers can differ from experiment by tens to
+                hundreds of cm⁻¹, and no IR or Raman intensities are computed.
               </p>
             </>
           )}
