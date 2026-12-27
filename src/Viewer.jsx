@@ -701,7 +701,10 @@ export default function Viewer({ molecule, compact = false }) {
                     style={{ left: (x.cm / 4000) * 100 + "%" }}
                     onClick={(e) => {
                       // Markers overlap when modes are close: a pointer click picks the nearest mode.
-                      if (!e.detail || i === vibIndex) return setVibIndex(i);
+                      const hit = e.currentTarget.getBoundingClientRect();
+                      // Only the active marker reaches the top 40% of the strip.
+                      if (!e.detail || (i === vibIndex && e.clientY < hit.top + hit.height * 0.4))
+                        return setVibIndex(i);
                       const box = e.currentTarget.parentElement.getBoundingClientRect(),
                         cm = ((e.clientX - box.left) / box.width) * 4000;
                       let best = i;
