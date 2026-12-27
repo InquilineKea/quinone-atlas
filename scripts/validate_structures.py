@@ -27,7 +27,16 @@ for m in data:
  if id in expected:
   formula,cid=expected[id];assert m['formula']==formula,id
   if cid: assert m['provenance']['cid']==cid,id
- if m['subclass'].startswith('ortho-Quinone') or m['provenance'].get('parent'):assert len(m['highlights']['ortho-quinone'])==8,id
+ if m['subclass'].startswith('ortho-Quinone'):assert len(m['highlights']['ortho-quinone'])==8,id
+ if m.get('radicalElectrons'):
+  assert sum(a.GetNumRadicalElectrons() for a in sdf.GetAtoms())==m['radicalElectrons']==1,id
+  assert Chem.GetFormalCharge(sdf)==m['formalCharge']==-1,id
+  assert sum(a.get('radicals',0) for a in m['atoms'])==1,id
+  assert sum(a.get('charge',0) for a in m['atoms'])==-1,id
+  assert m['normalModesAvailable'] is False,id
+  parent=next(x for x in data if x['id']==m['provenance']['parent'])
+  assert m['formula'].removesuffix('-')==parent['formula'],id
+  assert all(abs(x-y)<1e-3 for a,b in zip(m['atoms'],parent['atoms']) for x,y in zip(a['pos'],b['pos'])),id
  cache=ROOT/'research/pubchem'/f'{id}.json'
  if cache.exists():assert json.loads(cache.read_text())['InChIKey']==m['inchiKey'],(id,'PubChem identity mismatch')
  print(f'PASS {id}: graph, formula, 3D chirality, bond lengths, SDF, SVG')

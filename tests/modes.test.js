@@ -6,6 +6,11 @@ const molecules = JSON.parse(
 );
 test("every molecule has 3N-6 finite, positive, sorted, mass-centred normal modes", () => {
   for (const m of molecules) {
+    if (m.normalModesAvailable === false) {
+      assert.equal(m.radicalElectrons, 1, m.id);
+      assert.ok(!fs.existsSync(new URL(`../public/modes/${m.id}.json`, import.meta.url)), m.id);
+      continue;
+    }
     const j = JSON.parse(
       fs.readFileSync(new URL(`../public/modes/${m.id}.json`, import.meta.url)),
     );

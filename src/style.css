@@ -2206,3 +2206,51 @@ body:not(.dark) {
 .vib-sound span {
   font-variant-numeric: tabular-nums;
 }
+
+.triad-row {
+  display: grid;
+  grid-template-columns: 1fr 110px 1fr 70px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.triad .map-footnote {
+  margin: 4px 0 10px !important;
+}
+.step-row {
+  grid-template-columns: 1fr 190px 1fr;
+}
+.step-row .arrow-label {
+  font-size: 10px;
+}
+.branch {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.branch h3 {
+  font-size: 13px;
+}
+.map-node.endpoint {
+  border-style: dashed;
+  cursor: default;
+}
+.map-node.endpoint span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.radical-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--amber);
+  border-radius: 4px;
+  color: var(--amber);
+  background: var(--light-amber);
+  font-size: 10px;
+}
+@media (max-width: 640px) {
+  .triad-row,
+  .step-row {
+    grid-template-columns: 1fr;
+  }
+}

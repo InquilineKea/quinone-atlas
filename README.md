@@ -1,6 +1,6 @@
 # Quinone atlas
 
-A standalone explorer for quinones and their reduced precursors: 35 small molecules with zoomable 3D structures, 2D formulas, reaction maps, and source-qualified kinetics and reduction potentials. It is a companion to Biomolecule atlas and shares its viewer, but is an independent repository.
+A standalone explorer for quinones and their reduced precursors: 57 small molecules, including eight semiquinone radical anions and the dopamine oxidation and metabolism pathway, with zoomable 3D structures, 2D formulas, reaction maps, and source-qualified kinetics and reduction potentials. It is a companion to Biomolecule atlas and shares its viewer, but is an independent repository.
 
 ## Run
 
@@ -18,7 +18,7 @@ npm start          # production preview, port 4175
 ## Contents
 
 - **Molecule library:** benzoquinones, naphthoquinones, anthraquinones, biological quinones (coenzyme Q10, vitamin K forms), catechol/hydroquinone precursors, estrogen quinones, and dopamine, DOPAC and genistein-catechol quinones.
-- **Reaction maps:** the hydroquinone / semiquinone / quinone triad, nine precursor→quinone pairs, and a reaction ledger covering redox cycling, thiol addition, hydration, cyclization, isomerization, adduction and NQO1 reduction.
+- **Reaction maps:** the hydroquinone / semiquinone / quinone triad, precursor→quinone pairs, eight semiquinone triads, the dopamine metabolism / aminochrome / DOPAL maps, and a reaction ledger covering redox cycling, thiol addition, hydration, cyclization, isomerization, adduction and NQO1 reduction.
 - **Kinetics & redox workbench:** a scaffold-conserving fate sandbox anchored to a reported disappearance rate, a one-electron reduction-potential view, and a table of all curated values with CSV export.
 - **Evidence & methods:** what each evidence label means, model boundaries and the source library.
 
@@ -36,7 +36,7 @@ Curated values live in `src/data/evidence.js`. Each has a unit, conditions, a so
 
 Values are never transferred between compounds: estrone-quinone half-lives are not applied to estradiol quinones, and benzoquinone potentials are not applied to other quinones. A missing value is shown as a data gap.
 
-Quinone disappearance, glutathione trapping or NQO1 activity is not treated as detoxification or safety. The atlas does not model semiquinone radicals, oxygen, ROS output, cofactor depletion, transport, doses or disease risk.
+Quinone disappearance, glutathione trapping or NQO1 activity is not treated as detoxification or safety. Semiquinone radicals are formal structures on parent-quinone coordinates (one resonance form, no optimized geometry, spin density or normal modes). The kinetics sandbox does not model them, oxygen, ROS output, cofactor depletion, transport, doses or disease risk.
 
 ## Structures
 
@@ -75,6 +75,9 @@ Tests cover half-life recovery, analytic branching, mass conservation, input rej
 
 ## Principal sources
 
+- Segura-Aguilar et al. (2022), dopamine oxidation, aminochrome, NQO1 and GST M2-2. https://pmc.ncbi.nlm.nih.gov/articles/PMC8868244/
+- Masato et al. (2019), dopamine metabolism and DOPAL. https://pmc.ncbi.nlm.nih.gov/articles/PMC6728988/
+- Anderson et al. (2011), DOPAL semiquinone and hydrated ortho-quinone. https://pmc.ncbi.nlm.nih.gov/articles/PMC3143656/
 - Song & Buettner (2010), semiquinone thermodynamics and kinetics. https://pmc.ncbi.nlm.nih.gov/articles/PMC2936108/
 - Butler & Hoey (1992), glutathione and benzoquinones. https://doi.org/10.1016/0891-5849(92)90082-R
 - Iverson et al. (1996), estrone quinone half-lives. https://doi.org/10.1021/tx950178c

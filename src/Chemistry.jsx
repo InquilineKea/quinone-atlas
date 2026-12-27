@@ -2,6 +2,7 @@ import React from "react";
 import { ArrowRight, Info, GitBranch } from "lucide-react";
 import { SourceLink } from "./Kinetics";
 import { pairs } from "./data/evidence";
+import { semiquinoneTriads, dopamineBranches, pathwayEndpoints } from "./data/pathways";
 const reactions = [
   [
     "Two-electron oxidation",
@@ -114,8 +115,93 @@ export default function Chemistry({ molecules, onSelect }) {
         </div>
         <p className="map-footnote">
           The first three states interconvert by electron and proton transfer.
-          Radical species are described here but not drawn as 3D structures.
+          Eight semiquinone radical anions are drawn below as formal structures.
         </p>
+      </section>
+      <section className="panel">
+        <h2>Semiquinone radicals</h2>
+        <p>
+          Each radical is its parent quinone plus one electron: same atoms,
+          charge −1, one unpaired electron. The drawing marks one resonance
+          form; charge and spin are delocalized over both oxygens and the ring.
+          Coordinates are borrowed from the parent quinone, and normal modes
+          and sound are disabled for these open-shell species.
+        </p>
+        <div className="pair-grid">
+          {semiquinoneTriads.map((t) => (
+            <div className="triad" key={t.radical}>
+              <div className="triad-row">
+                {t.reduced ? <Node id={t.reduced} /> : <div className="map-node endpoint"><small>Reduced form</small><strong>not in library</strong></div>}
+                <span className="arrow-label">− e⁻, − 2 H⁺ <ArrowRight size={14} /></span>
+                <Node id={t.radical} />
+                <span className="arrow-label">− e⁻ <ArrowRight size={14} /></span>
+                <Node id={t.quinone} />
+              </div>
+              <p className="map-footnote">
+                {t.note} <SourceLink id={t.source} />
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="callout">
+          <Info size={19} />
+          <p>
+            SQ•⁻ + O₂ ⇌ Q + O₂•⁻ runs in both directions. Reported forward
+            constants: 5 × 10⁴ M⁻¹ s⁻¹ for 1,4-benzosemiquinone and 2.2 × 10⁸
+            for durosemiquinone; the reverse constants are 1 × 10⁹ and 1 × 10⁷.
+            No such constant is assigned to the dopamine-family radicals, and
+            none of these is a cellular superoxide yield.
+          </p>
+        </div>
+      </section>
+      <section className="panel">
+        <h2>Dopamine metabolism and quinone pathways</h2>
+        <p>
+          Enzymatic catabolism, catechol oxidation, cyclization toward
+          neuromelanin, thiol capture and the DOPAL branch. Dashed boxes are
+          heterogeneous or unenumerated products without a 3D structure.
+        </p>
+        {dopamineBranches.map((b) => (
+          <div className="branch" key={b.id}>
+            <h3>{b.title}</h3>
+            <p>
+              {b.description} <SourceLink id={b.source} />
+            </p>
+            <div className="pair-grid">
+              {b.steps.map(([from, to, label]) => (
+                <div className="pair-row step-row" key={from + to}>
+                  {[from, to].map((id, i) => (
+                    <React.Fragment key={id}>
+                      {pathwayEndpoints[id] ? (
+                        <div className="map-node endpoint" title={pathwayEndpoints[id].note}>
+                          <small>No single structure</small>
+                          <strong>{pathwayEndpoints[id].name}</strong>
+                          <span>{pathwayEndpoints[id].note}</span>
+                        </div>
+                      ) : (
+                        <Node id={id} />
+                      )}
+                      {i === 0 && (
+                        <span className="arrow-label">
+                          {label} <ArrowRight size={14} />
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="callout warning">
+          <Info size={19} />
+          <p>
+            A pathway on this map is not evidence of flux, toxicity or disease
+            causation in any cell. The 0.15 s⁻¹ cyclization and 0.06 min⁻¹
+            aminochrome values are review values for those steps only, not the
+            rate of dopamine oxidation.
+          </p>
+        </div>
       </section>
       <section className="panel">
         <h2>Reduced precursor → quinone</h2>

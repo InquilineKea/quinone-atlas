@@ -28,6 +28,7 @@ const tabs = [
 ];
 const families = ['All molecules',...new Set(molecules.map(m=>m.family))];
 import { filterMolecules } from "./library";
+import { scaffoldLinks } from "./data/pathways";
 
 function Formula({ text }) {
   return (
@@ -39,7 +40,7 @@ function Formula({ text }) {
   );
 }
 function Related({ molecule, onSelect }) {
-  const related = pairs.filter(p=>p.includes(molecule.id)).flat().filter(id=>id!==molecule.id);
+  const related = [...new Set([...pairs,...scaffoldLinks].filter(p=>p.includes(molecule.id)).flat().filter(id=>id!==molecule.id))];
   return related.length ? (
     <section className="related">
       <h3>Follow this scaffold</h3>
@@ -64,7 +65,8 @@ function Properties({ molecule: m }) {
     <div className="properties-grid">
       {[
         ["Molar mass", m.mw + " g/mol"],
-        ["Computed logP", m.logP],
+        ["Computed logP", m.logP ?? "not computed"],
+        ...(m.radicalElectrons ? [["Formal charge / unpaired e⁻", "−1 / 1"]] : []),
         ["Polar surface", m.tpsa + " Å²"],
         ["H-bond donors / acceptors", m.hbd + " / " + m.hba],
         ["Ring count", m.rings],
@@ -183,7 +185,7 @@ function CompareTable({ a, b }) {
             {[
               ["Formula", a.formula, b.formula],
               ["Molar mass (g/mol)", a.mw, b.mw],
-              ["Computed logP", a.logP, b.logP],
+              ["Computed logP", a.logP ?? "—", b.logP ?? "—"],
               ["TPSA (Å²)", a.tpsa, b.tpsa],
               [
                 "H-bond donors / acceptors",
