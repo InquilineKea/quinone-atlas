@@ -2088,3 +2088,110 @@ body:not(.dark) {
     grid-template-columns: 1fr;
   }
 }
+.vib {
+  border-top: 1px solid var(--border);
+  padding: 11px 13px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.vib p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.vib-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vib-toggle,
+.vib-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 5px 9px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.vib-toggle.active {
+  background: var(--light-blue);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.vib-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.vib-spectrum {
+  position: relative;
+  height: 34px;
+  margin: 14px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.vib-spectrum button {
+  position: absolute;
+  bottom: 0;
+  width: 5px;
+  margin-left: -2.5px;
+  height: 60%;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--text-muted), var(--text-muted)) center / 1px
+    100% no-repeat;
+  cursor: pointer;
+}
+.vib-spectrum button.active {
+  height: 100%;
+  background: linear-gradient(var(--accent), var(--accent)) center / 3px 100%
+    no-repeat;
+  z-index: 1;
+}
+.vib-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 3px 4px 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+}
+.vib-readout {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+.vib-readout small {
+  display: block;
+}
+.vib-readout strong {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.vib-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vib-controls > input {
+  flex: 1;
+  min-width: 120px;
+}
+.vib-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vib-controls input {
+  accent-color: var(--accent);
+}
+@media (max-width: 640px) {
+  .vib-readout {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -2,7 +2,17 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Button, Switch } from "@devin/ds-kit";
-import { RotateCcw, Plus, Minus, Maximize, Pause, Play } from "lucide-react";
+import {
+  RotateCcw,
+  Plus,
+  Minus,
+  Maximize,
+  Pause,
+  Play,
+  Activity,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 export const elementColors = {
   C: "#a6bed5",
   O: "#ff736e",
@@ -78,10 +88,12 @@ function buildMolecule(m, group, settings, onPick) {
     );
     mesh.position.copy(pos(i));
     mesh.userData.atom = i;
+    mesh.userData.base = pos(i);
     group.add(mesh);
     if (settings.labels && a.element !== "H") {
       const label = atomLabel(a.element + (i + 1) + (a.cip ? " " + a.cip : ""));
       label.position.copy(pos(i)).add(new THREE.Vector3(0, 0.48, 0));
+      label.userData.follow = i;
       group.add(label);
     }
   }
@@ -107,7 +119,7 @@ function buildMolecule(m, group, settings, onPick) {
         [
           [a, mid, b.a],
           [mid, z, b.b],
-        ].forEach(([p1, p2, index]) => {
+        ].forEach(([p1, p2, index], half) => {
           const length = p1.distanceTo(p2);
           const mesh = new THREE.Mesh(
             new THREE.CylinderGeometry(0.075, 0.075, length, 12),
@@ -123,11 +135,66 @@ function buildMolecule(m, group, settings, onPick) {
             new THREE.Vector3(0, 1, 0),
             p2.clone().sub(p1).normalize(),
           );
+          mesh.userData.seg = { a: b.a, b: b.b, offset, half, length };
           group.add(mesh);
         });
       }
     }
   onPick([]);
+}
+const UP = new THREE.Vector3(0, 1, 0);
+// Move atoms, labels and bond halves to base + scale * displacement.
+export function displace(group, d, scale) {
+  const at = {};
+  for (const o of group.children)
+    if (o.userData.base) {
+      const i = o.userData.atom,
+        p = o.userData.base.clone();
+      if (d && scale)
+        p.add(
+          new THREE.Vector3(
+            d[3 * i],
+            d[3 * i + 1],
+            d[3 * i + 2],
+          ).multiplyScalar(scale),
+        );
+      at[i] = p;
+      o.position.copy(p);
+    }
+  for (const o of group.children) {
+    if (o.userData.follow !== undefined && at[o.userData.follow])
+      o.position.copy(at[o.userData.follow]).add(new THREE.Vector3(0, 0.48, 0));
+    const g = o.userData.seg;
+    if (!g || !at[g.a] || !at[g.b]) continue;
+    const a = at[g.a].clone().add(g.offset),
+      z = at[g.b].clone().add(g.offset),
+      mid = a.clone().add(z).multiplyScalar(0.5),
+      p1 = g.half ? mid : a,
+      p2 = g.half ? z : mid,
+      length = p1.distanceTo(p2);
+    o.position.copy(p1).add(p2).multiplyScalar(0.5);
+    o.scale.y = length / g.length;
+    if (length > 1e-6)
+      o.quaternion.setFromUnitVectors(UP, p2.clone().sub(p1).normalize());
+  }
+}
+const THZ_PER_CM = 0.0299792458;
+export const modeFacts = (cm) => ({
+  thz: cm * THZ_PER_CM,
+  fs: 1e3 / (cm * THZ_PER_CM),
+  um: 1e4 / cm,
+  // On-screen oscillation rate; real periods are femtoseconds.
+  hz: 0.5 + 2.5 * Math.min(1, cm / 4000),
+});
+export function leadingAtoms(molecule, d, n = 3) {
+  return molecule.atoms
+    .map((a, i) => ({
+      label: a.element + (i + 1),
+      size: Math.hypot(d[3 * i], d[3 * i + 1], d[3 * i + 2]),
+    }))
+    .sort((x, y) => y.size - x.size)
+    .slice(0, n)
+    .map((x) => x.label);
 }
 export default function Viewer({ molecule, compact = false }) {
   const host = useRef(null),
@@ -140,7 +207,14 @@ export default function Viewer({ molecule, compact = false }) {
     [highlight, setHighlight] = useState("none"),
     [spin, setSpin] = useState(false),
     [picked, setPicked] = useState([]),
-    [mode, setMode] = useState("3d");
+    [mode, setMode] = useState("3d"),
+    [vibOpen, setVibOpen] = useState(false),
+    [vibData, setVibData] = useState(null),
+    [vibError, setVibError] = useState(""),
+    [vibIndex, setVibIndex] = useState(0),
+    [vibPlay, setVibPlay] = useState(true),
+    [vibAmp, setVibAmp] = useState(0.35),
+    vib = useRef(null);
   useEffect(() => {
     if (mode !== "3d") return;
     let renderer, raf, controls, observer, scene;
@@ -244,9 +318,21 @@ export default function Viewer({ molecule, compact = false }) {
       };
       renderer.domElement.addEventListener("pointerdown", onDown);
       renderer.domElement.addEventListener("pointerup", onClick);
+      let displaced = false;
       const animate = () => {
         raf = requestAnimationFrame(animate);
         controls.update();
+        const v = vib.current;
+        if (v) {
+          const now = performance.now() / 1000;
+          if (v.play) v.phase += 2 * Math.PI * v.hz * (now - (v.last ?? now));
+          v.last = now;
+          displace(group, v.d, v.amp * Math.sin(v.phase));
+          displaced = true;
+        } else if (displaced) {
+          displace(group, null, 0);
+          displaced = false;
+        }
         renderer.render(scene, camera);
       };
       animate();
@@ -278,6 +364,34 @@ export default function Viewer({ molecule, compact = false }) {
   useEffect(() => {
     if (engine.current) engine.current.controls.autoRotate = spin;
   }, [spin, molecule.id, mode]);
+  useEffect(() => {
+    if (!vibOpen || vibData) return;
+    let live = true;
+    fetch(`${import.meta.env.BASE_URL}modes/${molecule.id}.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then((j) => live && setVibData(j))
+      .catch(() => live && setVibError("Mode data could not be loaded."));
+    return () => {
+      live = false;
+    };
+  }, [vibOpen, molecule.id]);
+  const current = vibData?.modes[vibIndex];
+  useEffect(() => {
+    vib.current =
+      vibOpen && current && mode === "3d"
+        ? {
+            d: current.d,
+            hz: modeFacts(current.cm).hz,
+            amp: vibAmp,
+            play: vibPlay,
+            phase: vibPlay ? (vib.current?.phase ?? 0) : Math.PI / 2,
+          }
+        : null;
+  }, [vibOpen, current, vibAmp, vibPlay, mode]);
+  const openVibrations = () => {
+    if (!vibOpen) setHydrogens(true);
+    setVibOpen(!vibOpen);
+  };
   const distance =
     picked.length === 2
       ? Math.hypot(
@@ -430,6 +544,128 @@ export default function Viewer({ molecule, compact = false }) {
           Atom labels
         </label>
       </div>
+      {!compact && (
+        <div className="vib">
+          <div className="vib-head">
+            <button
+              className={"vib-toggle " + (vibOpen ? "active" : "")}
+              onClick={openVibrations}
+              aria-expanded={vibOpen}
+            >
+              <Activity size={14} /> Normal modes
+            </button>
+            <span>
+              {molecule.atoms.length * 3 - 6} vibrations · harmonic force-field
+              estimate, not a measured spectrum
+            </span>
+          </div>
+          {vibOpen && vibError && <p role="alert">{vibError}</p>}
+          {vibOpen && !vibData && !vibError && <p>Loading modes…</p>}
+          {vibOpen && vibData && current && (
+            <>
+              <div
+                className="vib-spectrum"
+                role="group"
+                aria-label="Computed mode positions, 0 to 4000 per centimetre"
+              >
+                {vibData.modes.map((x, i) => (
+                  <button
+                    key={i}
+                    className={i === vibIndex ? "active" : ""}
+                    style={{ left: (x.cm / 4000) * 100 + "%" }}
+                    onClick={() => setVibIndex(i)}
+                    aria-label={`Mode ${i + 1}, ${x.cm.toFixed(0)} per centimetre`}
+                    aria-pressed={i === vibIndex}
+                  />
+                ))}
+              </div>
+              <div className="vib-axis">
+                {[0, 1000, 2000, 3000, 4000].map((t) => (
+                  <span key={t}>{t}</span>
+                ))}
+              </div>
+              <div className="vib-readout">
+                <div>
+                  <small>
+                    Mode {vibIndex + 1} of {vibData.modes.length}
+                  </small>
+                  <strong>{current.cm.toFixed(0)} cm⁻¹</strong>
+                </div>
+                <div>
+                  <small>Frequency</small>
+                  <strong>{modeFacts(current.cm).thz.toFixed(1)} THz</strong>
+                </div>
+                <div>
+                  <small>Period</small>
+                  <strong>{modeFacts(current.cm).fs.toFixed(0)} fs</strong>
+                </div>
+                <div>
+                  <small>Largest motion</small>
+                  <strong>
+                    {leadingAtoms(molecule, current.d).join(", ")}
+                  </strong>
+                </div>
+              </div>
+              <div className="vib-controls">
+                <button
+                  onClick={() => setVibIndex(Math.max(0, vibIndex - 1))}
+                  disabled={vibIndex === 0}
+                  aria-label="Previous mode"
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max={vibData.modes.length - 1}
+                  value={vibIndex}
+                  onChange={(e) => setVibIndex(+e.target.value)}
+                  aria-label="Mode number"
+                />
+                <button
+                  onClick={() =>
+                    setVibIndex(
+                      Math.min(vibData.modes.length - 1, vibIndex + 1),
+                    )
+                  }
+                  disabled={vibIndex === vibData.modes.length - 1}
+                  aria-label="Next mode"
+                >
+                  <ChevronRight size={15} />
+                </button>
+                <button
+                  onClick={() => setVibPlay(!vibPlay)}
+                  aria-label={vibPlay ? "Pause vibration" : "Play vibration"}
+                >
+                  {vibPlay ? <Pause size={15} /> : <Play size={15} />}
+                </button>
+                <label>
+                  Amplitude
+                  <input
+                    type="range"
+                    min="0.05"
+                    max="0.8"
+                    step="0.05"
+                    value={vibAmp}
+                    onChange={(e) => setVibAmp(+e.target.value)}
+                    aria-label="Displayed amplitude"
+                  />
+                </label>
+              </div>
+              <p>
+                {vibData.method} on the displayed conformer, isolated molecule.
+                {vibData.unresolved
+                  ? ` ${vibData.unresolved} very soft torsion(s) fall below the numerical resolution and are omitted.`
+                  : ""}
+                Motion is slowed about 10¹³-fold and exaggerated; faster modes
+                are drawn faster. Wavenumbers can differ from experiment by tens
+                to hundreds of cm⁻¹, and no IR or Raman intensities are
+                computed.
+              </p>
+            </>
+          )}
+        </div>
+      )}
       <div className="viewer-caption">
         <span>
           {Object.entries(elementColors)
