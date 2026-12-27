@@ -411,7 +411,12 @@ export default function Viewer({ molecule, compact = false }) {
       const ctx = new Ctx(),
         master = ctx.createGain();
       master.gain.value = 0.6;
-      master.connect(ctx.destination);
+      // Limiter: many summed modes can briefly exceed full scale.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      master.connect(limiter).connect(ctx.destination);
       audio.current = { ctx, master, osc: null, gain: null };
     }
     audio.current.ctx.resume();
@@ -483,7 +488,7 @@ export default function Viewer({ molecule, compact = false }) {
         ),
         bus = a.ctx.createGain();
       bus.gain.setValueAtTime(0, t);
-      bus.gain.linearRampToValueAtTime(1.2 / Math.sqrt(heard.length), t + 0.02);
+      bus.gain.linearRampToValueAtTime(0.5 / Math.sqrt(heard.length), t + 0.02);
       bus.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
       bus.connect(a.master);
       for (const x of heard) {
