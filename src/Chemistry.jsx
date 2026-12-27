@@ -103,7 +103,9 @@ export default function Chemistry({ molecules, onSelect }) {
           ].map((x, i) => (
             <React.Fragment key={x}>
               <div>
-                <small>{["2 e⁻ reduced", "1 e⁻", "Oxidized", "Exits"][i]}</small>
+                <small>
+                  {["2 e⁻ reduced", "1 e⁻", "Oxidized", "Exits"][i]}
+                </small>
                 <span>{x}</span>
               </div>
               {i < 3 && <ArrowRight size={18} />}
@@ -122,16 +124,14 @@ export default function Chemistry({ molecules, onSelect }) {
           Quinones without a PubChem record are graph transformations of the
           identified precursor.
         </p>
-        <div className="steroid-paths">
+        <div className="pair-grid">
           {pairs.map(([from, to]) => (
-            <div className="steroid-path" key={to}>
-              <div className="steroid-chain">
-                <Node id={from} />
-                <span className="arrow-label">
-                  − 2 H⁺, − 2 e⁻ <ArrowRight size={14} />
-                </span>
-                <Node id={to} />
-              </div>
+            <div className="pair-row" key={to}>
+              <Node id={from} />
+              <span className="arrow-label">
+                − 2 H⁺, − 2 e⁻ <ArrowRight size={14} />
+              </span>
+              <Node id={to} />
             </div>
           ))}
         </div>
@@ -175,11 +175,10 @@ export default function Chemistry({ molecules, onSelect }) {
       <section className="panel">
         <h3>The NQO1 nuance</h3>
         <p>
-          Induction of NQO1 is an oxidative-stress response marker, not a
-          direct measurement of quinone detoxification. Catalysis has been
-          demonstrated for estrogen quinones, but spontaneous NAD(P)H
-          reduction, substrate concentration and competing nucleophiles change
-          its net contribution.
+          Induction of NQO1 is an oxidative-stress response marker, not a direct
+          measurement of quinone detoxification. Catalysis has been demonstrated
+          for estrogen quinones, but spontaneous NAD(P)H reduction, substrate
+          concentration and competing nucleophiles change its net contribution.
         </p>
         <p>
           <SourceLink id="nqo" /> · <SourceLink id="nqoLimit" />

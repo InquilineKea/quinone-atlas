@@ -37,7 +37,10 @@ test("all 35 molecules have unique IDs, finite coordinates, bonds, identity, and
   }
 });
 test("reference values have source, unit, conditions, status and a real substrate", () => {
-  assert.equal(new Set(referenceRows.map((r) => r.id)).size, referenceRows.length);
+  assert.equal(
+    new Set(referenceRows.map((r) => r.id)).size,
+    referenceRows.length,
+  );
   for (const r of referenceRows) {
     assert.ok(sources[r.source]);
     assert.ok(r.unit && r.conditions && r.note && r.status);
@@ -48,7 +51,11 @@ test("reference values have source, unit, conditions, status and a real substrat
 });
 test("values are not transferred between compounds or relabeled as measured", () => {
   for (const id of ["e2q23", "e2q34", "dopacq", "bq12", "menadione", "coq10"])
-    assert.equal(referenceRows.filter((r) => r.molecules.includes(id)).length, 0, id);
+    assert.equal(
+      referenceRows.filter((r) => r.molecules.includes(id)).length,
+      0,
+      id,
+    );
   assert.equal(kineticConstants.find((r) => r.id === "e1q34-half").value, 732);
   assert.equal(kineticConstants.find((r) => r.id === "e1q23-half").value, 42);
   assert.equal(kineticConstants.find((r) => r.id === "cgenq-half").value, 4);
@@ -70,11 +77,16 @@ test("precursor and quinone pairs differ by exactly two hydrogens", () => {
   for (const [from, to] of pairs) {
     assert.ok(by[from] && by[to], from + to);
     assert.equal(h(by[from].formula) - h(by[to].formula), 2, from);
-    assert.equal(by[from].formula.replace(/H\d*/, ""), by[to].formula.replace(/H\d*/, ""));
+    assert.equal(
+      by[from].formula.replace(/H\d*/, ""),
+      by[to].formula.replace(/H\d*/, ""),
+    );
   }
 });
 test("library filter searches names, formulas and families", () => {
-  assert.ok(filterMolecules(molecules, "menadione", "All molecules").length >= 1);
+  assert.ok(
+    filterMolecules(molecules, "menadione", "All molecules").length >= 1,
+  );
   assert.equal(filterMolecules(molecules, "C6H4O2", "All molecules").length, 2);
   assert.equal(filterMolecules(molecules, "zzzz", "All molecules").length, 0);
   assert.equal(

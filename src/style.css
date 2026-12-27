@@ -2065,3 +2065,26 @@ body:not(.dark) {
   color: var(--amber);
   background: var(--light-amber);
 }
+.pair-grid {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+.pair-row {
+  display: grid;
+  grid-template-columns: 1fr 130px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.pair-row .arrow-label {
+  text-align: center;
+}
+.potential-row {
+  grid-template-columns: 170px 1fr 80px;
+}
+@media (max-width: 640px) {
+  .pair-row,
+  .potential-row {
+    grid-template-columns: 1fr;
+  }
+}

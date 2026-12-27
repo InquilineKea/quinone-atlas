@@ -14,17 +14,13 @@ test("all app sections and all 35 molecule detail views render without exception
     const { default: molecules } = await server.ssrLoadModule(
       "/src/data/molecules.json",
     );
-    for (const tab of [
-      "molecules",
-      "chemistry",
-      "kinetics",
-      "evidence",
-    ]) {
+    for (const tab of ["molecules", "chemistry", "kinetics", "evidence"]) {
       global.window = { location: { search: `?tab=${tab}&molecule=bq14` } };
       const html = renderToString(React.createElement(App));
       assert.ok(html.includes("Quinone atlas"));
       assert.ok(!html.includes("undefined"));
-      if (tab === "kinetics") assert.ok(html.includes("Kinetics &amp; redox workbench"));
+      if (tab === "kinetics")
+        assert.ok(html.includes("Kinetics &amp; redox workbench"));
     }
     for (const m of molecules) {
       global.window = {

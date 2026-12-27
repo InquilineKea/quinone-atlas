@@ -23,12 +23,27 @@ test("time zero and zero input have defined results", () => {
   near(transition({ ...defaultParams, halfLife: 42 }, 0)[0][0], 1);
 });
 test("bimolecular inputs are converted to molar pseudo-first-order rates", () => {
-  const r = rates({ ...defaultParams, halfLife: 42, kGSH: 100, gsh: 1, kAdduct: 200, nucleophile: 10 });
+  const r = rates({
+    ...defaultParams,
+    halfLife: 42,
+    kGSH: 100,
+    gsh: 1,
+    kAdduct: 200,
+    nucleophile: 10,
+  });
   near(r.gsh, 0.1);
   near(r.adduct, 0.002);
 });
 test("irreversible branching matches the analytic ratio", () => {
-  const p = { ...defaultParams, halfLife: 42, kGSH: 100, gsh: 1, kAdduct: 200, nucleophile: 10, time: 7200 };
+  const p = {
+    ...defaultParams,
+    halfLife: 42,
+    kGSH: 100,
+    gsh: 1,
+    kAdduct: 200,
+    nucleophile: 10,
+    time: 7200,
+  };
   const r = simulate(p),
     k = r.rates,
     total = k.loss + k.gsh + k.adduct,
@@ -39,13 +54,31 @@ test("irreversible branching matches the analytic ratio", () => {
 });
 test("pools stay nonnegative and conserve scaffold at extreme supported inputs", () => {
   for (const halfLife of [0.01, 4, 732, 1e6]) {
-    const r = simulate({ initial: 100, time: 7200, kOx: 1, kRed: 1, kBlock: 1, kGSH: 10000, gsh: 10, kAdduct: 10000, nucleophile: 1000, halfLife });
+    const r = simulate({
+      initial: 100,
+      time: 7200,
+      kOx: 1,
+      kRed: 1,
+      kBlock: 1,
+      kGSH: 10000,
+      gsh: 10,
+      kAdduct: 10000,
+      nucleophile: 1000,
+      halfLife,
+    });
     assert.ok(r.massError < 1e-9, String(r.massError));
     assert.ok(r.rows.every((x) => x.values.every((v) => v >= -1e-12)));
   }
 });
 test("result is independent of sampling interval", () => {
-  const p = { ...defaultParams, halfLife: 42, kRed: 0.01, kOx: 0.005, kBlock: 0.003, time: 600 };
+  const p = {
+    ...defaultParams,
+    halfLife: 42,
+    kRed: 0.01,
+    kOx: 0.005,
+    kBlock: 0.003,
+    time: 600,
+  };
   const a = simulate(p, 10).rows.at(-1).values,
     b = simulate(p, 3000).rows.at(-1).values;
   a.forEach((v, i) => near(v, b[i], 1e-10));

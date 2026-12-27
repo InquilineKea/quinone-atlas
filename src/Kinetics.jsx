@@ -1,9 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { Button, Input, Switch } from "@devin/ds-kit";
 import { Download, Info, RotateCcw } from "lucide-react";
-import { sources, referenceRows, decayRows, redoxPotentials } from "./data/evidence";
+import {
+  sources,
+  referenceRows,
+  decayRows,
+  redoxPotentials,
+} from "./data/evidence";
 import { simulate, defaultParams, poolNames } from "./kinetics";
 import { download, number, csv } from "./utils";
+import molecules from "./data/molecules.json";
+const label = (id) => molecules.find((m) => m.id === id)?.name || id;
 export const chartColors = [
   "#2674b9",
   "#bd7650",
@@ -88,7 +95,7 @@ export function RateTable({ molecule = null }) {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <small>{r.molecules.join(", ")}</small>
+                    <small>{r.molecules.map(label).join(", ")}</small>
                     <strong>{r.parameter}</strong>
                   </td>
                   <td className="numeric">
@@ -97,7 +104,11 @@ export function RateTable({ molecule = null }) {
                     <span>{r.unit}</span>
                   </td>
                   <td>
-                    <span className={"status " + r.status.toLowerCase().split(" ")[0]}>
+                    <span
+                      className={
+                        "status " + r.status.toLowerCase().split(" ")[0]
+                      }
+                    >
                       {r.status}
                     </span>
                     <SourceLink id={r.source} />
@@ -409,7 +420,10 @@ export default function Kinetics({ onSelect }) {
                 onChange={(v) => set("time", v)}
               />
               <label className="switch-label">
-                <Switch checked={uncertainty} onCheckedChange={setUncertainty} />
+                <Switch
+                  checked={uncertainty}
+                  onCheckedChange={setUncertainty}
+                />
                 Show reported half-life error
               </label>
               <h3 className="subheading">Optional competition</h3>
@@ -558,7 +572,11 @@ export default function Kinetics({ onSelect }) {
                   illustrative parameters, not measured physiological rates.
                 </p>
                 <div className="button-row">
-                  <Button variant="secondary" size="sm" onClick={() => preset({})}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => preset({})}
+                  >
                     Decay alone
                   </Button>
                   <Button
@@ -626,9 +644,11 @@ export default function Kinetics({ onSelect }) {
                   className="potential-row"
                   onClick={() => onSelect(r.molecules[0])}
                 >
-                  <span>{r.molecules[0]}</span>
+                  <span>{label(r.molecules[0])}</span>
                   <span className="potential-track">
-                    <i style={{ left: ((0 - eMin) / (eMax - eMin)) * 100 + "%" }} />
+                    <i
+                      style={{ left: ((0 - eMin) / (eMax - eMin)) * 100 + "%" }}
+                    />
                     <b
                       style={{
                         left: ((r.value - eMin) / (eMax - eMin)) * 100 + "%",
@@ -643,8 +663,8 @@ export default function Kinetics({ onSelect }) {
               ))}
             <p className="chart-note">
               Scale {eMin} to +{eMax} mV; the thin line marks 0 mV. A more
-              positive potential means the quinone is more easily reduced by
-              one electron; the semiquinone of a lower-potential quinone is the
+              positive potential means the quinone is more easily reduced by one
+              electron; the semiquinone of a lower-potential quinone is the
               stronger reductant. Whether it reduces oxygen also depends on
               concentrations and competing reactions.
             </p>
@@ -654,9 +674,9 @@ export default function Kinetics({ onSelect }) {
             <p>
               <strong>A potential is not a rate or a hazard ranking.</strong>{" "}
               These are thermodynamic one-electron values, not two-electron
-              potentials, electrode peak potentials, or measures of cellular
-              ROS output. Estrogen and dopamine quinone potentials are not
-              curated here and are not inferred from benzoquinones.
+              potentials, electrode peak potentials, or measures of cellular ROS
+              output. Estrogen and dopamine quinone potentials are not curated
+              here and are not inferred from benzoquinones.
             </p>
           </div>
         </section>
