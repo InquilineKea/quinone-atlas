@@ -24,6 +24,15 @@ if GPU:
     from gpu4pyscf import dft as gdft
 
 
+def aligned_rmsd(a, b):
+    """RMSD after removing rigid translation and rotation (Kabsch)."""
+    a, b = np.asarray(a) - np.mean(a, 0), np.asarray(b) - np.mean(b, 0)
+    u, _, vt = np.linalg.svd(a.T @ b)
+    d = np.sign(np.linalg.det(u @ vt))
+    rot = u @ np.diag([1, 1, d]) @ vt
+    return float(np.sqrt(((a @ rot - b) ** 2).sum(1).mean()))
+
+
 def build(mol):
     mf = (gdft if GPU else dft).UKS(mol).density_fit()
     mf.xc = "PBE0"
@@ -37,6 +46,18 @@ def run(rec):
     mol = gto.M(atom=[(a["element"], a["pos"]) for a in rec["atoms"]], basis="def2-svpd",
                 charge=rec["formalCharge"], spin=rec["radicalElectrons"], verbose=0)
     start = np.array([a["pos"] for a in rec["atoms"]])
+    report = attempt(rec, mol, start)
+    # A saddle point is not a minimum: step off along the imaginary mode and optimize again, once.
+    if report.get("imaginaryModes") == 1 and "saddleMode" in report:
+        xyz = np.array(report.pop("saddleXyz")) + 0.15 * np.array(report.pop("saddleMode"))
+        mol = mol.set_geom_(xyz, unit="Angstrom", inplace=False)
+        report = attempt(rec, mol, start)
+        report["restartedFromSaddle"] = True
+    report.pop("saddleXyz", None), report.pop("saddleMode", None)
+    return report
+
+
+def attempt(rec, mol, start):
     mf = build(mol)
     mf.kernel()
     mol = optimize(mf, maxsteps=200)
@@ -70,7 +91,13 @@ def run(rec):
     ok = (report["scfConverged"] and report["wavefunctionStable"] and report["imaginaryModes"] == 0
           and len(freqs) == report["expected"] and abs(report["spinSquare"] - S2_IDEAL) < S2_TOL)
     report["accepted"] = bool(ok)
-    report["shiftFromParentRmsd"] = float(np.sqrt(((xyz - start) ** 2).sum(1).mean()))
+    imag = [i for i, f in enumerate(freqs) if abs(f.imag) > 1e-6]
+    if len(imag) == 1:
+        report["imaginaryCm"] = round(abs(freqs[imag[0]].imag), 1)
+        v = np.array(info["norm_mode"][imag[0]])
+        report["saddleMode"] = (v / np.linalg.norm(v, axis=1).max()).tolist()
+        report["saddleXyz"] = mol.atom_coords(unit="Angstrom").tolist()
+    report["shiftFromParentRmsd"] = aligned_rmsd(xyz, start)
     if ok:
         modes = []
         for f, v in zip(freqs, info["norm_mode"]):
@@ -87,6 +114,14 @@ def run(rec):
 def main():
     data = json.loads((ROOT / "src/data/molecules.json").read_text())
     OUT.mkdir(exist_ok=True)
+    if "--realign" in sys.argv:  # recompute the shift readout of stored results without rerunning DFT
+        for rec in data:
+            f = OUT / f"{rec['id']}.json"
+            if f.exists() and "positions" in (r := json.loads(f.read_text())):
+                r["shiftFromParentRmsd"] = aligned_rmsd(r["positions"], [a["pos"] for a in rec["atoms"]])
+                f.write_text(json.dumps(r, separators=(",", ":")))
+                print(rec["id"], round(r["shiftFromParentRmsd"], 3))
+        return
     only = set(a for a in sys.argv[1:] if not a.startswith("--"))
     lib.num_threads(8)
     for rec in data:
