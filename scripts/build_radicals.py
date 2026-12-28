@@ -19,10 +19,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public/radicals"
 METHOD = "UKS PBE0/def2-SVPD, density fitting, gas phase"
 S2_IDEAL, S2_TOL = 0.75, 0.05
+GPU = "--gpu" in sys.argv  # same method through gpu4pyscf; results must match the CPU reference
+if GPU:
+    from gpu4pyscf import dft as gdft
 
 
 def build(mol):
-    mf = dft.UKS(mol).density_fit()
+    mf = (gdft if GPU else dft).UKS(mol).density_fit()
     mf.xc = "PBE0"
     mf.grids.level = 3
     mf.conv_tol = 1e-9
@@ -42,14 +45,18 @@ def run(rec):
     report = {"id": rec["id"], "method": METHOD, "charge": mol.charge, "multiplicity": mol.spin + 1,
               "scfConverged": bool(mf.converged), "energyHartree": float(mf.e_tot)}
     # Follow an internal instability once, then require stability.
-    mo, _, stable, _ = mf.stability(return_status=True)
+    cpu = mf.to_cpu() if GPU else mf  # stability analysis runs on the CPU object
+    mo, _, stable, _ = cpu.stability(return_status=True)
     if not stable:
-        mf.kernel(mf.make_rdm1(mo, mf.mo_occ))
-        _, _, stable, _ = mf.stability(return_status=True)
+        mf.kernel(cpu.make_rdm1(mo, cpu.mo_occ))
+        cpu = mf.to_cpu() if GPU else mf
+        _, _, stable, _ = cpu.stability(return_status=True)
         report["energyHartree"] = float(mf.e_tot)
     report["wavefunctionStable"] = bool(stable)
     report["spinSquare"] = float(mf.spin_square()[0])
     hess = mf.Hessian().kernel()
+    if GPU:
+        hess, mf = np.asarray(hess.get() if hasattr(hess, "get") else hess), cpu
     info = thermo.harmonic_analysis(mol, hess, exclude_trans=True, exclude_rot=True, imaginary_freq=True)
     freqs = [complex(f) for f in info["freq_wavenumber"]]
     report["imaginaryModes"] = sum(1 for f in freqs if abs(f.imag) > 1e-6)
@@ -80,7 +87,7 @@ def run(rec):
 def main():
     data = json.loads((ROOT / "src/data/molecules.json").read_text())
     OUT.mkdir(exist_ok=True)
-    only = set(sys.argv[1:])
+    only = set(a for a in sys.argv[1:] if not a.startswith("--"))
     lib.num_threads(8)
     for rec in data:
         if not rec.get("radicalElectrons") or (only and rec["id"] not in only):
@@ -90,6 +97,7 @@ def main():
             report = run(rec)
         except Exception as e:  # recorded, never silently dropped
             report = {"id": rec["id"], "method": METHOD, "accepted": False, "error": repr(e)}
+        report["hardware"] = "GPU (gpu4pyscf)" if GPU else "CPU"
         report["seconds"] = round(time.time() - t, 1)
         (OUT / f"{rec['id']}.json").write_text(json.dumps(report, separators=(",", ":")))
         print({k: v for k, v in report.items() if k not in ("modes", "positions", "spinPopulation")}, flush=True)
