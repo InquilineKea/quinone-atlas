@@ -89,6 +89,10 @@ def main():
         id = mrec["id"]
         mol = Chem.MolFromMolFile(str(ROOT / "public/structures" / f"{id}.sdf"), removeHs=False)
         assert mol.GetNumAtoms() == len(mrec["atoms"]), id
+        if mrec.get("normalModesAvailable") is False:
+            assert sum(a.GetNumRadicalElectrons() for a in mol.GetAtoms()) > 0, id
+            print(f"{id}: skipped (open-shell radical)", flush=True)
+            continue
         ms, g, shift = modes(mol)
         total = len(ms)
         assert total == 3 * mol.GetNumAtoms() - 6, id

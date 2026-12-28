@@ -4,7 +4,7 @@ import { createServer } from "vite";
 import React from "react";
 import { renderToString } from "react-dom/server";
 
-test("all app sections and all 35 molecule detail views render without exceptions", async () => {
+test("all app sections and all 57 molecule detail views render without exceptions", async () => {
   const server = await createServer({
     server: { middlewareMode: true },
     appType: "custom",
@@ -28,7 +28,8 @@ test("all app sections and all 35 molecule detail views render without exception
       };
       const html = renderToString(React.createElement(App));
       assert.ok(html.includes(`structures/${m.id}.sdf`));
-      assert.ok(html.includes("COMPUTED CONFORMER"));
+      assert.ok(html.includes(m.radicalElectrons ? "FORMAL RADICAL" : "COMPUTED CONFORMER"));
+      assert.equal(html.includes("Normal modes and sound are not available"), !!m.radicalElectrons, m.id);
     }
   } finally {
     delete global.window;

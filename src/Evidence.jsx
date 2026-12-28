@@ -111,8 +111,11 @@ export default function Evidence({ onSelect }) {
           experimental geometry or conformational ensemble. Quinones without
           their own database record are graph transformations of the identified
           catechol precursor. Coenzyme Q10 and the vitamin K side chains are
-          flexible; the displayed shape is one of many. Semiquinone radicals,
-          protonation states and tautomers are not enumerated. The library is
+          flexible; the displayed shape is one of many. Eight semiquinone
+          radical anions are shown as one formal resonance form on the parent
+          quinone's coordinates: not an optimized radical geometry, not a spin
+          density, and without normal modes. Dopamine-family molecules are
+          drawn neutral; protonation states and tautomers are not enumerated. The library is
           curated and non-exhaustive.
         </p>
       </section>

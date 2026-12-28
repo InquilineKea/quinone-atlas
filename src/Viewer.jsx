@@ -95,7 +95,7 @@ function buildMolecule(m, group, settings, onPick) {
     mesh.userData.base = pos(i);
     group.add(mesh);
     if (settings.labels && a.element !== "H") {
-      const label = atomLabel(a.element + (i + 1) + (a.cip ? " " + a.cip : ""));
+      const label = atomLabel(a.element + (i + 1) + (a.charge < 0 ? "⁻" : "") + (a.radicals ? "•" : "") + (a.cip ? " " + a.cip : ""));
       label.position.copy(pos(i)).add(new THREE.Vector3(0, 0.48, 0));
       label.userData.follow = i;
       group.add(label);
@@ -559,8 +559,8 @@ export default function Viewer({ molecule, compact = false }) {
         {mode === "3d" && (
           <>
             <div className="viewer-top-label">
-              <span>COMPUTED CONFORMER</span>
-              <span>ETKDG / MMFF94s · Å</span>
+              <span>{molecule.radicalElectrons ? "FORMAL RADICAL · PARENT GEOMETRY" : "COMPUTED CONFORMER"}</span>
+              <span>{molecule.radicalElectrons ? "charge −1 · 1 unpaired e⁻ · not optimized" : "ETKDG / MMFF94s · Å"}</span>
             </div>
             <div className="zoom-controls">
               <button
@@ -662,7 +662,15 @@ export default function Viewer({ molecule, compact = false }) {
           Atom labels
         </label>
       </div>
-      {!compact && (
+      {!compact && molecule.normalModesAvailable === false && (
+        <div className="vib">
+          <p>
+            <strong>Normal modes and sound are not available.</strong>{" "}
+            {molecule.normalModesReason}
+          </p>
+        </div>
+      )}
+      {!compact && molecule.normalModesAvailable !== false && (
         <div className="vib">
           <div className="vib-head">
             <button
@@ -691,7 +699,20 @@ export default function Viewer({ molecule, compact = false }) {
                     key={i}
                     className={i === vibIndex ? "active" : ""}
                     style={{ left: (x.cm / 4000) * 100 + "%" }}
-                    onClick={() => setVibIndex(i)}
+                    onClick={(e) => {
+                      // Markers overlap when modes are close: a pointer click picks the nearest mode.
+                      const hit = e.currentTarget.getBoundingClientRect();
+                      // Only the active marker reaches the top 40% of the strip.
+                      if (!e.detail || (i === vibIndex && e.clientY < hit.top + hit.height * 0.4))
+                        return setVibIndex(i);
+                      const box = e.currentTarget.parentElement.getBoundingClientRect(),
+                        cm = ((e.clientX - box.left) / box.width) * 4000;
+                      let best = i;
+                      vibData.modes.forEach((y, j) => {
+                        if (Math.abs(y.cm - cm) < Math.abs(vibData.modes[best].cm - cm)) best = j;
+                      });
+                      setVibIndex(best);
+                    }}
                     aria-label={`Mode ${i + 1}, ${x.cm.toFixed(0)} per centimetre`}
                     aria-pressed={i === vibIndex}
                   />

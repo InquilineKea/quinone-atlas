@@ -39,3 +39,31 @@ DERIVED=[
 ('dopamine','daq','Dopamine ortho-quinone','DAQ','Biogenic intermediates'),
 ('dopac','dopacq','DOPAC ortho-quinone','DOPAC-Q','Biogenic intermediates'),
 ]
+
+CATALOG += [
+('ldopa','levodopa','L-DOPA','L-DOPA','Dopamine metabolism','Amino-acid precursor','L-amino acid with a catechol ring','Aromatic L-amino-acid decarboxylase forms dopamine. Dopaquinone is a different molecule from dopamine quinone.'),
+('dopal','3,4-dihydroxyphenylacetaldehyde','3,4-Dihydroxyphenylacetaldehyde','DOPAL','Dopamine metabolism','Catecholaldehyde','Catechol plus reactive aldehyde','MAO oxidative deamination of dopamine forms DOPAL. ALDH produces DOPAC; aldehyde reduction produces DOPET. The aldehyde hydrates in water.'),
+('dopet','hydroxytyrosol','3,4-Dihydroxyphenylethanol','DOPET','Dopamine metabolism','Catechol alcohol','Aldehyde-reduced DOPAL metabolite','Also called hydroxytyrosol. Aldehyde/aldose reductases can divert DOPAL to DOPET; the catechol can still oxidize.'),
+('3mt','3-methoxytyramine','3-Methoxytyramine','3-MT','Dopamine metabolism','O-methylated catecholamine','One catechol hydroxyl is methylated','COMT branch from dopamine. MAO and ALDH can convert 3-MT through an aldehyde to homovanillic acid.'),
+('hva','homovanillic acid','Homovanillic acid','HVA','Dopamine metabolism','O-methylated acid','Major dopamine catabolic end product','COMT converts DOPAC to HVA. Neutral acid graph shown; this is not an estimate of physiological ionization or metabolic flux.'),
+('leuco','leucoaminochrome','Leucoaminochrome','Leuco-AC','Dopamine metabolism','Cyclized catechol','Indoline ring formed by intramolecular amine addition','Dopamine quinone cyclizes to leucoaminochrome, which oxidizes to aminochrome. NQO1 can reduce aminochrome back to this form.'),
+('amino','aminochrome','Aminochrome','AC','Dopamine metabolism','Cyclized ortho-quinone','Indoline-5,6-dione','One-electron reduction produces a semiquinone; two-electron NQO1 reduction gives leucoaminochrome. Rearrangement/oxidation contributes to melanin chemistry.'),
+('dhi','5,6-dihydroxyindole','5,6-Dihydroxyindole','DHI','Dopamine metabolism','Indole catechol','Aromatic indole from aminochrome rearrangement','Oxidation gives indole-5,6-quinone. Polymerization is heterogeneous, not a single defined neuromelanin structure.'),
+('iq','indole-5,6-quinone','Indole-5,6-quinone','IQ','Dopamine metabolism','Indole quinone','Oxidized indole ring system','A quinonoid precursor in heterogeneous melanin formation. Neither the isolated graph nor one rate represents the complete neuromelanin network.'),
+('cysda','5-S-cysteinyldopamine','5-S-Cysteinyldopamine','5-S-Cys-DA','Dopamine metabolism','Cysteine adduct','Cysteine sulfur attached to dopamine ring position 5','Cysteine addition to dopamine quinone competes with cyclization. The catechol adduct can reoxidize; conjugation alone is not proof of detoxification.'),
+]
+DERIVED += [
+('ldopa','dopa-q','L-Dopaquinone','DOPA-Q','Dopamine metabolism'),
+('dopal','dopal-q','DOPAL ortho-quinone (aldehyde form)','DOPAL-Q','Dopamine metabolism'),
+]
+HYDRATES=[('dopal','dopal-h','DOPAL aldehyde hydrate','DOPAL·H₂O'),('dopal-q','dopal-qh','DOPAL quinone aldehyde hydrate','DOPAL-Q·H₂O')]
+SEMIQUINONES=[
+('bq14','bq-sq','1,4-Benzosemiquinone radical anion','p-BSQ•⁻'),
+('bq12','bq12-sq','1,2-Benzosemiquinone radical anion','o-BSQ•⁻'),
+('duro','duro-sq','Durosemiquinone radical anion','Duro-SQ•⁻'),
+('menadione','mena-sq','Menadione semiquinone radical anion','K3-SQ•⁻'),
+('daq','da-sq','Dopamine semiquinone (neutral side-chain amine)','DA-SQ•⁻'),
+('dopacq','dopac-sq','DOPAC semiquinone (carboxylic-acid form)','DOPAC-SQ•⁻'),
+('dopal-q','dopal-sq','DOPAL semiquinone (aldehyde form)','DOPAL-SQ•⁻'),
+('amino','amino-sq','Leucoaminochrome semiquinone radical anion','AC-SQ•⁻'),
+]
