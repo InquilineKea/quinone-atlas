@@ -717,7 +717,7 @@ export default function Viewer({ molecule, compact = false }) {
               <Activity size={14} /> Normal modes
             </button>
             <span>
-              {molecule.atoms.length * 3 - 6} vibrations · harmonic {molecule.quantum ? "open-shell DFT" : "force-field"}
+              {molecule.atoms.length * 3 - 6} vibrations · harmonic {molecule.quantum ? "open-shell DFT" : "force-field"}{" "}
               estimate, not a measured spectrum
             </span>
           </div>
