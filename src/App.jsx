@@ -92,7 +92,7 @@ function Provenance({ molecule: m }) {
         <dd>
           <a href={m.provenance.url} target="_blank" rel="noreferrer">
             PubChem CID {m.provenance.cid || m.provenance.parentCid}{" "}
-            {m.provenance.parent ? "(catechol precursor)" : ""} ↗
+            {m.provenance.parent ? (m.radicalElectrons ? "(parent quinone)" : "(catechol precursor)") : ""} ↗
           </a>
         </dd>
         {m.provenance.transformation && (
@@ -486,7 +486,7 @@ export default function App() {
                   </h3>
                   <p>
                     {Boolean(m.provenance.parent)
-                      ? "This quinone graph is derived from its identified catechol precursor. The displayed conformer does not establish its lifetime in a cell."
+                      ? m.radicalElectrons ? "This radical graph is derived from its parent quinone by adding one electron. The displayed geometry does not establish its lifetime in a cell." : "This quinone graph is derived from its identified catechol precursor. The displayed conformer does not establish its lifetime in a cell."
                       : "Coordinates are computed from a stereochemically specified molecular graph. No receptor, membrane or solvent is modeled."}
                   </p>
                   <a

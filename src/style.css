@@ -2393,3 +2393,8 @@ html.dark .path-thumb { background: transparent; }
 .quantum-facts dd { margin: 0; color: var(--text); font-size: 13.5px; }
 .spin-list { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
 .spin-list i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+
+.cond-output, .cond-controls { min-width: 0; }
+.cond-output .table-scroll { overflow-x: auto; max-width: 100%; }
+.cond-control > div { grid-template-columns: minmax(0, 1fr) auto; }
+.compare-host canvas { display: block; max-width: 100%; }

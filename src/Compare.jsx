@@ -134,6 +134,15 @@ export default function Compare({ left, right }) {
           syncing = false;
         });
       });
+      const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => views.forEach((v) => {
+        const w = v.el.clientWidth, h = v.el.clientHeight;
+        if (!w || !h) return;
+        v.renderer.setSize(w, h);
+        v.camera.aspect = w / h;
+        v.camera.updateProjectionMatrix();
+      })) : null;
+      views.forEach((v) => ro?.observe(v.el));
+      views.ro = ro;
       const loop = () => {
         views.forEach((v) => v.renderer.render(v.scene, v.camera));
         raf = requestAnimationFrame(loop);
@@ -144,9 +153,12 @@ export default function Compare({ left, right }) {
     }
     return () => {
       cancelAnimationFrame(raf);
+      views.ro?.disconnect();
       views.forEach((v) => {
         v.controls?.dispose();
+        v.scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
         v.renderer.dispose();
+        v.renderer.forceContextLoss();
         v.renderer.domElement.remove();
       });
     };
