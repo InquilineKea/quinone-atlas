@@ -396,7 +396,10 @@ export default function App() {
           </aside>
           <div className="molecule-content">
             {fromMap && (
-              <Button className="back-to-map" size="sm" variant="secondary" onClick={() => setTab("chemistry")}>
+              <Button className="back-to-map" size="sm" variant="secondary" onClick={() => {
+                setTab("chemistry");
+                setTimeout(() => document.querySelector(".path-workspace")?.scrollIntoView?.({ block: "start" }), 0);
+              }}>
                 ← Back to pathway map
               </Button>
             )}
@@ -423,7 +426,7 @@ export default function App() {
                 </Button>
                 <a
                   className="button-link"
-                  href={`structures/${m.id}.sdf`}
+                  href={`${m.quantum ? "radicals" : "structures"}/${m.id}.sdf`}
                   download
                 >
                   <Download size={15} />

@@ -23,7 +23,10 @@ export function edgePoints(from, to) {
   const [x1, y1] = centre(from), [x2, y2] = centre(to);
   const dx = x2 - x1, dy = y2 - y1;
   const t = Math.min((W / 2 + 4) / Math.abs(dx || 1e-9), (H / 2 + 4) / Math.abs(dy || 1e-9));
-  return [x1 + dx * t, y1 + dy * t, x2 - dx * t, y2 - dy * t];
+  // A reaction and its reverse would share one line: shift each to its own side.
+  const twoWay = reactions.some((r) => r.from === to && r.to === from), len = Math.hypot(dx, dy) || 1;
+  const ox = twoWay ? (-dy / len) * 9 : 0, oy = twoWay ? (dx / len) * 9 : 0;
+  return [x1 + dx * t + ox, y1 + dy * t + oy, x2 - dx * t + ox, y2 - dy * t + oy];
 }
 
 // Everything reachable downstream of a node.
@@ -197,7 +200,12 @@ export default function PathwayCanvas({ molecules, selection, setSelection, onOp
   };
   const up = (e) => {
     pointers.current.delete(e.pointerId);
-    if (drag.current) drag.current.pinch = null;
+    if (drag.current) {
+      drag.current.pinch = null;
+      // After a pinch, pan from where the remaining finger is now.
+      const rest = [...pointers.current.values()][0];
+      if (rest) [drag.current.x, drag.current.y] = rest;
+    }
   };
   // A drag must not count as a click on whatever is under the pointer.
   const click = (sel) => (e) => {

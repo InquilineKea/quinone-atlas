@@ -10,6 +10,7 @@ import {
 import { simulate, defaultParams, poolNames } from "./kinetics";
 import { download, number, csv } from "./utils";
 import molecules from "./data/catalog";
+import ConditionLab from "./ConditionLab";
 const label = (id) => molecules.find((m) => m.id === id)?.name || id;
 export const chartColors = [
   "#2674b9",
@@ -327,6 +328,7 @@ export default function Kinetics({ onSelect }) {
             pathways, and compare one-electron reduction potentials.
           </p>
         </div>
+        {mode !== "conditions" && (
         <Button
           variant="secondary"
           onClick={() =>
@@ -351,6 +353,7 @@ export default function Kinetics({ onSelect }) {
           <Download size={16} />
           Save parameters
         </Button>
+        )}
       </div>
       <div className="tab-strip">
         <button

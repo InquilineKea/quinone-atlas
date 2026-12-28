@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import React from "react";
+import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 
 test("all app sections and all 57 molecule detail views render without exceptions", async () => {
@@ -22,12 +23,16 @@ test("all app sections and all 57 molecule detail views render without exception
       if (tab === "kinetics")
         assert.ok(html.includes("Kinetics &amp; redox workbench"));
     }
+    const { default: ConditionLab } = await server.ssrLoadModule("/src/ConditionLab.jsx");
+    const lab = renderToString(React.createElement(ConditionLab));
+    assert.ok(lab.includes("Condition explorer") && !lab.includes("NaN") && !lab.includes("undefined"));
+    assert.match(readFileSync(new URL("../src/Kinetics.jsx", import.meta.url), "utf8"), /import ConditionLab from/);
     for (const m of molecules) {
       global.window = {
         location: { search: `?tab=molecules&molecule=${m.id}` },
       };
       const html = renderToString(React.createElement(App));
-      assert.ok(html.includes(`structures/${m.id}.sdf`));
+      assert.ok(html.includes(`${m.quantum ? "radicals" : "structures"}/${m.id}.sdf`));
       assert.ok(html.includes(m.quantum ? "OPEN-SHELL DFT GEOMETRY" : m.radicalElectrons ? "FORMAL RADICAL" : "COMPUTED CONFORMER"));
       assert.equal(html.includes("Normal modes and sound are not available"), !!m.radicalElectrons && !m.quantum, m.id);
       assert.equal(html.includes("Open-shell calculation"), !!m.quantum, m.id);

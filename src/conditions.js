@@ -64,7 +64,7 @@ export function rateSet(c, scale = {}) {
     cyclization: s.cyclization
       ? { k: K[s.cyclization].value * f("cyclization"), status: K[s.cyclization].status, id: s.cyclization, label: "Q → cyclized product", unit: "s⁻¹" }
       : { k: 0, status: "Not applicable", label: "Q → cyclized product", unit: "s⁻¹" },
-    dismutation: { k: dismutationK(c.pH), status: "Derived", label: "2 O₂•⁻ + 2 H⁺ → H₂O₂ + O₂ (uncatalyzed)", unit: "M⁻¹ s⁻¹", note: "pH-dependent expression from Bielski et al. 1985." },
+    dismutation: { k: dismutationK(c.pH) * f("dismutation"), status: "Derived", label: "2 O₂•⁻ + 2 H⁺ → H₂O₂ + O₂ (uncatalyzed)", unit: "M⁻¹ s⁻¹", note: "pH-dependent expression from Bielski et al. 1985." },
     sod: { k: K["sod-superoxide"].value * f("sod"), status: K["sod-superoxide"].status, id: "sod-superoxide", label: "O₂•⁻ + SOD", unit: "M⁻¹ s⁻¹" },
   };
   return set;
@@ -153,7 +153,7 @@ export function simulateConditions(c, scale = {}, points = 160) {
 // Envelope over each sourced constant scaled up and down by `factor`.
 // A sensitivity range, not a confidence interval: the sources report no uncertainties.
 export function sensitivity(c, factor) {
-  const keys = ["forward", "reverse", "thiol", "cyclization", "sod"].filter((k) => rateSet(c)[k].id);
+  const keys = [...["forward", "reverse", "thiol", "cyclization", "sod"].filter((k) => rateSet(c)[k].id), "dismutation"];
   const runs = keys.flatMap((k) => [factor, 1 / factor].map((f) => simulateConditions(c, { [k]: f }).rows));
   if (!runs.length) return null;
   const n = runs[0].length, m = speciesNames.length;
