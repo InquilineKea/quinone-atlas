@@ -9,7 +9,7 @@ import {
 } from "./data/evidence";
 import { simulate, defaultParams, poolNames } from "./kinetics";
 import { download, number, csv } from "./utils";
-import molecules from "./data/molecules.json";
+import molecules from "./data/catalog";
 const label = (id) => molecules.find((m) => m.id === id)?.name || id;
 export const chartColors = [
   "#2674b9",
@@ -365,8 +365,16 @@ export default function Kinetics({ onSelect }) {
         >
           Reduction potentials
         </button>
+        <button
+          onClick={() => setMode("conditions")}
+          className={mode === "conditions" ? "active" : ""}
+        >
+          Conditions: O₂, pH, thiol, enzymes
+        </button>
       </div>
-      {mode === "fate" ? (
+      {mode === "conditions" ? (
+        <ConditionLab />
+      ) : mode === "fate" ? (
         <>
           <div className="callout">
             <Info size={19} />

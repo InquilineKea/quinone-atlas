@@ -12,7 +12,7 @@ test("all app sections and all 57 molecule detail views render without exception
   try {
     const { default: App } = await server.ssrLoadModule("/src/App.jsx");
     const { default: molecules } = await server.ssrLoadModule(
-      "/src/data/molecules.json",
+      "/src/data/catalog.js",
     );
     for (const tab of ["molecules", "chemistry", "kinetics", "evidence"]) {
       global.window = { location: { search: `?tab=${tab}&molecule=bq14` } };
@@ -28,8 +28,9 @@ test("all app sections and all 57 molecule detail views render without exception
       };
       const html = renderToString(React.createElement(App));
       assert.ok(html.includes(`structures/${m.id}.sdf`));
-      assert.ok(html.includes(m.radicalElectrons ? "FORMAL RADICAL" : "COMPUTED CONFORMER"));
-      assert.equal(html.includes("Normal modes and sound are not available"), !!m.radicalElectrons, m.id);
+      assert.ok(html.includes(m.quantum ? "OPEN-SHELL DFT GEOMETRY" : m.radicalElectrons ? "FORMAL RADICAL" : "COMPUTED CONFORMER"));
+      assert.equal(html.includes("Normal modes and sound are not available"), !!m.radicalElectrons && !m.quantum, m.id);
+      assert.equal(html.includes("Open-shell calculation"), !!m.quantum, m.id);
     }
   } finally {
     delete global.window;
