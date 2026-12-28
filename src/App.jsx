@@ -13,11 +13,12 @@ import {
   Info,
   X,
 } from "lucide-react";
-import molecules from "./data/molecules.json";
+import molecules from "./data/catalog";
 import { sources, kineticConstants, redoxPotentials, referenceRows, pairs } from "./data/evidence";
 import Viewer from "./Viewer";
 import Kinetics, { RateTable, SourceLink } from "./Kinetics";
 import Chemistry from "./Chemistry";
+import Compare from "./Compare";
 import Evidence from "./Evidence";
 import { download } from "./utils";
 const tabs = [
@@ -91,7 +92,7 @@ function Provenance({ molecule: m }) {
         <dd>
           <a href={m.provenance.url} target="_blank" rel="noreferrer">
             PubChem CID {m.provenance.cid || m.provenance.parentCid}{" "}
-            {m.provenance.parent ? "(catechol precursor)" : ""} ↗
+            {m.provenance.parent ? (m.radicalElectrons ? "(parent quinone)" : "(catechol precursor)") : ""} ↗
           </a>
         </dd>
         {m.provenance.transformation && (
@@ -223,7 +224,9 @@ export default function App() {
     [search, setSearch] = useState(""),
     [family, setFamily] = useState("All molecules"),
     [compare, setCompare] = useState(false),
-    [compareId, setCompareId] = useState("duro");
+    [compareId, setCompareId] = useState("duro"),
+    [pathSel, setPathSel] = useState(null),
+    [fromMap, setFromMap] = useState(false);
   const m = molecules.find((x) => x.id === selected),
     comparison = molecules.find((x) => x.id === compareId),
     filtered = useMemo(
@@ -234,7 +237,7 @@ export default function App() {
     if (selected === compareId)
       setCompareId(selected === "bq14" ? "duro" : "bq14");
   }, [selected, compareId]);
-  const onSelect = (id) => {
+  const onSelect = (id, viaMap = false) => {
     const target = molecules.find((m) => m.id === id);
     if (target) {
       if (family !== "All molecules" && target.family !== family)
@@ -243,6 +246,7 @@ export default function App() {
         setSearch("");
       if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
       setSelected(id);
+      setFromMap(viaMap === true);
       setTab("molecules");
     }
   };
@@ -391,6 +395,14 @@ export default function App() {
             </div>
           </aside>
           <div className="molecule-content">
+            {fromMap && (
+              <Button className="back-to-map" size="sm" variant="secondary" onClick={() => {
+                setTab("chemistry");
+                setTimeout(() => document.querySelector(".path-workspace")?.scrollIntoView?.({ block: "start" }), 0);
+              }}>
+                ← Back to pathway map
+              </Button>
+            )}
             <div className="molecule-heading">
               <div>
                 <p className="eyebrow">
@@ -414,7 +426,7 @@ export default function App() {
                 </Button>
                 <a
                   className="button-link"
-                  href={`structures/${m.id}.sdf`}
+                  href={`${m.quantum ? "radicals" : "structures"}/${m.id}.sdf`}
                   download
                 >
                   <Download size={15} />
@@ -426,8 +438,8 @@ export default function App() {
               <>
                 <div className="compare-heading">
                   <span>
-                    Independent viewers · matching axes are not a structural
-                    alignment
+                    Linked viewers · matched scaffolds are superimposed where a
+                    mapping exists
                   </span>
                   <label>
                     Compare with
@@ -446,14 +458,7 @@ export default function App() {
                     </select>
                   </label>
                 </div>
-                <div className="compare-viewers">
-                  <Viewer key={m.id} molecule={m} compact />
-                  <Viewer
-                    key={comparison.id + "-compare"}
-                    molecule={comparison}
-                    compact
-                  />
-                </div>
+                <Compare key={m.id + comparison.id} left={m} right={comparison} />
                 <CompareTable a={m} b={comparison} />
               </>
             ) : (
@@ -481,7 +486,7 @@ export default function App() {
                   </h3>
                   <p>
                     {Boolean(m.provenance.parent)
-                      ? "This quinone graph is derived from its identified catechol precursor. The displayed conformer does not establish its lifetime in a cell."
+                      ? m.radicalElectrons ? "This radical graph is derived from its parent quinone by adding one electron. The displayed geometry does not establish its lifetime in a cell." : "This quinone graph is derived from its identified catechol precursor. The displayed conformer does not establish its lifetime in a cell."
                       : "Coordinates are computed from a stereochemically specified molecular graph. No receptor, membrane or solvent is modeled."}
                   </p>
                   <a
@@ -536,7 +541,7 @@ export default function App() {
           {tab === "kinetics" ? (
             <Kinetics onSelect={onSelect} />
           ) : tab === "chemistry" ? (
-            <Chemistry molecules={molecules} onSelect={onSelect} />
+            <Chemistry molecules={molecules} onSelect={onSelect} selection={pathSel} setSelection={setPathSel} />
           ) : (
             <Evidence onSelect={onSelect} />
           )}

@@ -59,6 +59,11 @@ function atomLabel(text) {
   sprite.scale.set(0.9, 0.45, 1);
   return sprite;
 }
+// Unpaired-spin population per atom: grey at zero, deepening orange for α excess, blue for β.
+export function spinColor(p) {
+  const t = Math.min(1, Math.abs(p) / 0.3), from = [0x9a, 0xa5, 0xb1], to = p >= 0 ? [0xff, 0x7a, 0x1a] : [0x3d, 0x8b, 0xff];
+  return "#" + from.map((c, i) => Math.round(c + (to[i] - c) * t).toString(16).padStart(2, "0")).join("");
+}
 function buildMolecule(m, group, settings, onPick) {
   disposeObject(group);
   const active = new Set(m.highlights[settings.highlight] || []);
@@ -71,7 +76,7 @@ function buildMolecule(m, group, settings, onPick) {
     const a = m.atoms[i];
     if (!show(i)) continue;
     const isActive = active.has(i),
-      color = isActive ? "#ffd174" : elementColors[a.element] || "#c993eb";
+      color = settings.spinColor && m.quantum ? spinColor(m.quantum.spinPopulation[i]) : isActive ? "#ffd174" : elementColors[a.element] || "#c993eb";
     const r =
       settings.style === "spacefill"
         ? radii[a.element] || 1.6
@@ -218,6 +223,7 @@ export default function Viewer({ molecule, compact = false }) {
     [labels, setLabels] = useState(false),
     [highlight, setHighlight] = useState("none"),
     [spin, setSpin] = useState(false),
+    [spinColorOn, setSpinColorOn] = useState(false),
     [picked, setPicked] = useState([]),
     [mode, setMode] = useState("3d"),
     [vibOpen, setVibOpen] = useState(false),
@@ -303,7 +309,7 @@ export default function Viewer({ molecule, compact = false }) {
       buildMolecule(
         molecule,
         group,
-        { style, hydrogens, labels, highlight },
+        { style, hydrogens, labels, highlight, spinColor: spinColorOn },
         setPicked,
       );
       reset();
@@ -364,6 +370,7 @@ export default function Viewer({ molecule, compact = false }) {
       controls?.dispose();
       if (scene) disposeObject(scene);
       renderer?.dispose();
+      renderer?.forceContextLoss?.();
       renderer?.domElement.remove();
       engine.current = null;
     };
@@ -373,17 +380,17 @@ export default function Viewer({ molecule, compact = false }) {
       buildMolecule(
         molecule,
         engine.current.group,
-        { style, hydrogens, labels, highlight },
+        { style, hydrogens, labels, highlight, spinColor: spinColorOn },
         setPicked,
       );
-  }, [style, hydrogens, labels, highlight]);
+  }, [style, hydrogens, labels, highlight, spinColorOn]);
   useEffect(() => {
     if (engine.current) engine.current.controls.autoRotate = spin;
   }, [spin, molecule.id, mode]);
   useEffect(() => {
     if (!vibOpen || vibData) return;
     let live = true;
-    fetch(`${import.meta.env.BASE_URL}modes/${molecule.id}.json`)
+    fetch(`${import.meta.env.BASE_URL}${molecule.modesPath || "modes"}/${molecule.id}.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
       .then((j) => live && setVibData(j))
       .catch(() => live && setVibError("Mode data could not be loaded."));
@@ -559,8 +566,8 @@ export default function Viewer({ molecule, compact = false }) {
         {mode === "3d" && (
           <>
             <div className="viewer-top-label">
-              <span>{molecule.radicalElectrons ? "FORMAL RADICAL · PARENT GEOMETRY" : "COMPUTED CONFORMER"}</span>
-              <span>{molecule.radicalElectrons ? "charge −1 · 1 unpaired e⁻ · not optimized" : "ETKDG / MMFF94s · Å"}</span>
+              <span>{molecule.quantum ? "OPEN-SHELL DFT GEOMETRY" : molecule.radicalElectrons ? "FORMAL RADICAL · PARENT GEOMETRY" : "COMPUTED CONFORMER"}</span>
+              <span>{molecule.quantum ? "UKS PBE0/def2-SVPD · gas phase · charge −1 · doublet" : molecule.radicalElectrons ? "charge −1 · 1 unpaired e⁻ · not optimized" : "ETKDG / MMFF94s · Å"}</span>
             </div>
             <div className="zoom-controls">
               <button
@@ -662,6 +669,35 @@ export default function Viewer({ molecule, compact = false }) {
           Atom labels
         </label>
       </div>
+      {!compact && molecule.quantum && (
+        <div className="vib quantum">
+          <div className="vib-head">
+            <strong>Open-shell calculation</strong>
+            <label className="switch-label">
+              <Switch size="sm" checked={spinColorOn} onCheckedChange={setSpinColorOn} />
+              Color atoms by spin population
+            </label>
+          </div>
+          <dl className="quantum-facts">
+            <div><dt>Method</dt><dd>{molecule.quantum.method}</dd></div>
+            <div><dt>Charge / multiplicity</dt><dd>{molecule.quantum.charge} / {molecule.quantum.multiplicity}</dd></div>
+            <div><dt>SCF</dt><dd>{molecule.quantum.scfConverged ? "converged" : "not converged"} · wavefunction {molecule.quantum.wavefunctionStable ? "stable" : "unstable"}</dd></div>
+            <div><dt>⟨S²⟩</dt><dd>{molecule.quantum.spinSquare.toFixed(3)} (pure doublet 0.750)</dd></div>
+            <div><dt>Imaginary modes</dt><dd>{molecule.quantum.imaginaryModes} of {molecule.quantum.modeCount}</dd></div>
+            <div><dt>Shift from parent quinone</dt><dd>{molecule.quantum.shiftFromParentRmsd.toFixed(3)} Å RMS</dd></div>
+          </dl>
+          <div className="spin-list" aria-label="Spin population by heavy atom">
+            {molecule.atoms.map((a, i) => a.element === "H" ? null : (
+              <span key={i}><i style={{ background: spinColor(molecule.quantum.spinPopulation[i]) }} />{a.element}{i + 1} {molecule.quantum.spinPopulation[i].toFixed(2)}</span>
+            ))}
+          </div>
+          <p>
+            Per-atom numbers are Mulliken spin populations: a basis-set-dependent way of dividing one unpaired electron
+            among atoms, not a measured or continuous spin density. Isolated anion with no solvent or counter-ion, so
+            geometry and frequencies will differ from the radical in water.
+          </p>
+        </div>
+      )}
       {!compact && molecule.normalModesAvailable === false && (
         <div className="vib">
           <p>
@@ -681,7 +717,7 @@ export default function Viewer({ molecule, compact = false }) {
               <Activity size={14} /> Normal modes
             </button>
             <span>
-              {molecule.atoms.length * 3 - 6} vibrations · harmonic force-field
+              {molecule.atoms.length * 3 - 6} vibrations · harmonic {molecule.quantum ? "open-shell DFT" : "force-field"}{" "}
               estimate, not a measured spectrum
             </span>
           </div>
@@ -822,7 +858,7 @@ export default function Viewer({ molecule, compact = false }) {
               </div>
               {audioError && <p role="alert">{audioError}</p>}
               <p>
-                {vibData.method} on the displayed conformer, isolated molecule.{" "}
+                {vibData.method} on the displayed {molecule.quantum ? "optimized geometry" : "conformer"}, isolated molecule.{" "}
                 {vibData.unresolved
                   ? ` ${vibData.unresolved} very soft torsion(s) fall below the numerical resolution and are omitted.`
                   : ""}

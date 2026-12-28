@@ -2,7 +2,8 @@ import React from "react";
 import { ArrowRight, Info, GitBranch } from "lucide-react";
 import { SourceLink } from "./Kinetics";
 import { pairs } from "./data/evidence";
-import { semiquinoneTriads, dopamineBranches, pathwayEndpoints } from "./data/pathways";
+import { semiquinoneTriads, dopamineBranches } from "./data/pathways";
+import PathwayCanvas from "./PathwayCanvas";
 const reactions = [
   [
     "Two-electron oxidation",
@@ -65,7 +66,7 @@ const reactions = [
     "nqo",
   ],
 ];
-export default function Chemistry({ molecules, onSelect }) {
+export default function Chemistry({ molecules, onSelect, selection, setSelection }) {
   const byId = Object.fromEntries(molecules.map((m) => [m.id, m]));
   const Node = ({ id }) => (
     <button
@@ -124,8 +125,9 @@ export default function Chemistry({ molecules, onSelect }) {
           Each radical is its parent quinone plus one electron: same atoms,
           charge −1, one unpaired electron. The drawing marks one resonance
           form; charge and spin are delocalized over both oxygens and the ring.
-          Coordinates are borrowed from the parent quinone, and normal modes
-          and sound are disabled for these open-shell species.
+          Radicals with an accepted open-shell calculation show
+          their own optimized geometry, spin populations and vibrations; the
+          rest keep the parent quinone’s coordinates with modes disabled.
         </p>
         <div className="pair-grid">
           {semiquinoneTriads.map((t) => (
@@ -157,42 +159,25 @@ export default function Chemistry({ molecules, onSelect }) {
       <section className="panel">
         <h2>Dopamine metabolism and quinone pathways</h2>
         <p>
-          Enzymatic catabolism, catechol oxidation, cyclization toward
-          neuromelanin, thiol capture and the DOPAL branch. Dashed boxes are
-          heterogeneous or unenumerated products without a 3D structure.
+          Drag to pan, scroll or pinch to zoom. Select a molecule for its
+          structure, or an arrow for that reaction's evidence, conditions and
+          rate constant. Dashed boxes are heterogeneous products without a
+          single structure.
         </p>
-        {dopamineBranches.map((b) => (
-          <div className="branch" key={b.id}>
-            <h3>{b.title}</h3>
-            <p>
-              {b.description} <SourceLink id={b.source} />
+        <PathwayCanvas
+          molecules={molecules}
+          selection={selection}
+          setSelection={setSelection}
+          onOpen={(id) => onSelect(id, true)}
+        />
+        <details className="branch-notes">
+          <summary>Branch notes</summary>
+          {dopamineBranches.map((b) => (
+            <p key={b.id}>
+              <strong>{b.title}.</strong> {b.description} <SourceLink id={b.source} />
             </p>
-            <div className="pair-grid">
-              {b.steps.map(([from, to, label]) => (
-                <div className="pair-row step-row" key={from + to}>
-                  {[from, to].map((id, i) => (
-                    <React.Fragment key={id}>
-                      {pathwayEndpoints[id] ? (
-                        <div className="map-node endpoint" title={pathwayEndpoints[id].note}>
-                          <small>No single structure</small>
-                          <strong>{pathwayEndpoints[id].name}</strong>
-                          <span>{pathwayEndpoints[id].note}</span>
-                        </div>
-                      ) : (
-                        <Node id={id} />
-                      )}
-                      {i === 0 && (
-                        <span className="arrow-label">
-                          {label} <ArrowRight size={14} />
-                        </span>
-                      )}
-                    </React.Fragment>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
+        </details>
         <div className="callout warning">
           <Info size={19} />
           <p>
