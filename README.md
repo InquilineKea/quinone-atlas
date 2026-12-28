@@ -91,4 +91,16 @@ Research and education only; not medical advice.
 
 ## GitHub hosting
 
-`Checks` runs tests, structure validation and the build on pushes and pull requests. To publish on GitHub Pages, set **Settings → Pages → Source → GitHub Actions** and run the **Deploy GitHub Pages** workflow manually.
+`Checks` runs tests, structure validation and the build on pushes and pull requests. To publish on GitHub Pages, set **Settings → Pages → Source → GitHub Actions** and run the **Deploy GitHub Pages** workflow manually. To redeploy automatically on every push to `main`, also add the repository variable `PAGES_ENABLED` = `true` (Settings → Secrets and variables → Actions → Variables); without it, pushes skip the deployment.
+
+## Shared data contract
+
+`shared/chem-schema.js` is kept byte-identical in Biomolecule atlas and Quinone atlas and pinned by SHA-256 in `shared/chem-schema.sha256`; `npm test` validates every molecule, source, reference constant and reaction record against it. See `shared/README.md`.
+
+
+## Workbench features
+
+- **Pathway canvas** (`src/PathwayCanvas.jsx`, `src/data/reactions.js`): pan/zoom map; every arrow has its own evidence record (source, type, temperature, pH, oxygen, rate or an explicit "Not found").
+- **Condition explorer** (`src/conditions.js`, `src/ConditionLab.jsx`): oxygen, pH, glutathione, SOD and assumed reductase activity acting on sourced constants. Steps without a sourced constant are switched off and listed; rates are never transferred between compounds. The shaded band is a what-if scaling of sourced constants, not a confidence interval.
+- **Open-shell radicals** (`scripts/build_radicals.py`, `public/radicals/`, `scripts/index_radicals.mjs`): UKS PBE0/def2-SVPD gas-phase optimization, stability check and Hessian with PySCF + geomeTRIC. A result is used only if SCF converged, the wavefunction is stable, ⟨S²⟩ is within 0.05 of 0.75 and there are no imaginary modes. Radicals without an accepted result keep the parent-quinone geometry with modes disabled. After adding results run `node scripts/index_radicals.mjs` and `python scripts/build_comparisons.py`.
+- **Linked comparison** (`src/Compare.jsx`, `scripts/build_comparisons.py`): curated pairs are atom-mapped by maximum common substructure and rigidly superimposed; cameras are linked; spectra are overlaid only when both mode sets come from the same method.

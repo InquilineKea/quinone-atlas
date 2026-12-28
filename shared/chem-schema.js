@@ -16,7 +16,7 @@ export const STATUSES = [
   "Not found", // looked for in the cited sources; no value assigned
 ];
 
-export const UNITS = ["s", "s⁻¹", "min⁻¹", "M⁻¹ s⁻¹", "mV", "µM", "mM", "M", "cm⁻¹", "Hartree", "Å"];
+export const UNITS = ["s", "s⁻¹", "min⁻¹", "M⁻¹ s⁻¹", "nmol mg⁻¹ min⁻¹", "mV", "µM", "mM", "M", "cm⁻¹", "Hartree", "Å"];
 
 export const REACTION_KINDS = ["enzymatic", "redox", "spontaneous", "conjugation", "heterogeneous"];
 export const EVIDENCE_TYPES = ["Primary study", "Review", "Formal relationship"];
