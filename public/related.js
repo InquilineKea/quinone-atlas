@@ -9,6 +9,7 @@
 (function () {
   "use strict";
   var LINKS = [
+  ["https://inquilinekea.github.io/quinone-atlas/decay-assay-lab.html","A half-life is an assay, not a property of all quinones · new interactive audit","Matched units, unmatched endpoints — source-qualified interactive sensitivity analysis."],
   [
     "https://inquilinekea.github.io/dopamine-lab/",
     "Dopamine Lab · whole-cell workbench",
