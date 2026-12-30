@@ -28,6 +28,11 @@
     "https://inquilinekea.github.io/bioadductomics-atlas/",
     "Adductome Atlas · covalent endpoints",
     "Compare reported modifications and protein targets. A detectable adduct is not by itself evidence of cellular injury."
+  ],
+  [
+    "https://inquilinekea.github.io/biomolecule-atlas/",
+    "Biomolecule Atlas · broader molecular library",
+    "The broader chemical catalog sharing this molecular viewer; quinone reactivity still depends on the individual scaffold and evidence."
   ]
 ];
   var INDEX = "https://thealexkchen.github.io/project-index.html";
